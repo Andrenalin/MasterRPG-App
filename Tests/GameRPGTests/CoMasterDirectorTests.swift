@@ -95,12 +95,13 @@ struct CoMasterDirectorTests {
     @Test("What the party can do in a free room comes before the doors; with creatures alive nothing but the fight is offered")
     func roomActions() {
         let step = node(map: true, go: 1)
-        let exit = CoMasterRoomExit(doorId: UUID(), roomName: "Hall")
-        let actions: [CoMasterRoomAction] = [.search, .gamble(label: "Pick the lock"), .listen(doorId: exit.doorId, roomName: "Hall")]
+        let doorId = UUID()
+        let exit = CoMasterRoomExit(doorId: doorId, roomName: "Hall")
+        let actions: [CoMasterRoomAction] = [.search, .gamble(label: "Pick the lock"), .listen(doorId: doorId, roomName: "Hall")]
         let free = CoMasterSituation(roomActions: actions, mapIsEntered: true, exits: [exit])
-        #expect(CoMasterDirector.choices(for: step, in: free).prefix(5) == [
-            .act(.search), .risk(label: "Pick the lock", isSuccess: true), .risk(label: "Pick the lock", isSuccess: false),
-            .act(.listen(doorId: exit.doorId, roomName: "Hall")), .room(exit)
+        #expect(CoMasterDirector.choices(for: step, in: free).prefix(4) == [
+            .act(.search), .act(.gamble(label: "Pick the lock")),
+            .act(.listen(doorId: doorId, roomName: "Hall")), .room(exit)
         ])
         let held = CoMasterSituation(roomActions: actions, mapIsEntered: true, foesInPartyRoom: ["Goblin"], exits: [exit])
         #expect(CoMasterDirector.choices(for: step, in: held) == [.startBattle])
@@ -119,9 +120,9 @@ struct CoMasterDirectorTests {
         var situation = CoMasterSituation()
         let go = CoMasterChoice.option(step.options[1])
         #expect(CoMasterDirector.choices(for: step, in: situation) == [
-            .option(question), .check(title: "Pick Lock: hard", isSuccess: true, option: success),
-            .check(title: "Pick Lock: hard", isSuccess: false, option: failure), go
-        ])
+            .check(title: "Pick Lock: hard", isSuccess: true, option: success),
+            .check(title: "Pick Lock: hard", isSuccess: false, option: failure)
+        ], "the roll is the only choice")
         #expect(CoMasterDirector.choices(for: step, in: situation).compactMap(\.rollTitle) == ["Pick Lock: hard", "Pick Lock: hard"])
 
         // Where an outcome leads says nothing: the check was never rolled.
@@ -129,7 +130,24 @@ struct CoMasterDirectorTests {
         #expect(CoMasterDirector.choices(for: step, in: situation).compactMap(\.rollTitle).count == 2)
 
         situation.rolledChecks = ["Pick Lock: hard"]
-        #expect(CoMasterDirector.choices(for: step, in: situation) == [go])
+        #expect(CoMasterDirector.choices(for: step, in: situation) == [go], "the question was asked")
+    }
+
+    @Test("A risk the party takes and sleepers in the room leave nothing but the roll")
+    func rollsStandAlone() {
+        let step = node(map: true, go: 1, retreat: 1)
+        let exit = CoMasterRoomExit(doorId: UUID(), roomName: "Hall")
+        let risk = CoMasterSituation(
+            roomActions: [.search, .gamble(label: "Climb")], mapIsEntered: true, exits: [exit], riskUnderway: "Climb"
+        )
+        #expect(CoMasterDirector.choices(for: step, in: risk) == [
+            .risk(label: "Climb", isSuccess: true), .risk(label: "Climb", isSuccess: false)
+        ])
+        let asleep = CoMasterSituation(mapIsEntered: true, foesInPartyRoom: ["Goblin"], exits: [exit], sleepRoll: "Stealth: hard")
+        #expect(CoMasterDirector.phase(of: step, in: asleep) == .sleepers(["Goblin"]))
+        #expect(CoMasterDirector.choices(for: step, in: asleep) == [
+            .sneak(title: "Stealth: hard", isSuccess: true), .sneak(title: "Stealth: hard", isSuccess: false)
+        ])
     }
 
     @Test("Every choice has its own id")

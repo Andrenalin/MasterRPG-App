@@ -73,6 +73,7 @@ struct MapDoorRulesTests {
         #expect(MapDoorRules.lockingRoom(of: door, in: [shown, hidden], pins: [dead]) == nil, "cleared")
         let monsterBehind = Self.creature(at: CGPoint(x: 150, y: 50))
         #expect(MapDoorRules.lockingRoom(of: door, in: [shown, hidden], pins: [monsterBehind]) == nil, "not met yet")
+        #expect(MapDoorRules.lockingRoom(of: door, in: [shown, hidden], pins: [monster], sneaked: [shown.id]) == nil, "asleep")
     }
 
     @Test("A hidden creature in a shown room still locks the door")

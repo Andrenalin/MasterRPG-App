@@ -115,6 +115,198 @@
         }
       }
     },
+    "%@ hesitates. There is something they are not saying." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ zögert. Da ist etwas, das verschwiegen wird."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ลังเล มีบางอย่างที่ยังไม่ได้บอก"
+          }
+        }
+      }
+    },
+    "%@: a long search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: eine lange Suche"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ค้นหาอยู่นาน"
+          }
+        }
+      }
+    },
+    "%@: asking around" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: herumfragen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: สอบถามไปทั่ว"
+          }
+        }
+      }
+    },
+    "%@: help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Hilfe"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ความช่วยเหลือ"
+          }
+        }
+      }
+    },
+    "%@: help is given" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: Hilfe kommt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ได้รับความช่วยเหลือ"
+          }
+        }
+      }
+    },
+    "%@: nobody talks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: niemand redet"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ไม่มีใครยอมพูด"
+          }
+        }
+      }
+    },
+    "%@: on your own" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: auf euch allein gestellt"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: ต้องพึ่งตัวเอง"
+          }
+        }
+      }
+    },
+    "%@: persuading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: überreden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: การเกลี้ยกล่อม"
+          }
+        }
+      }
+    },
+    "%@: somebody talks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: jemand redet"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: มีคนยอมพูด"
+          }
+        }
+      }
+    },
+    "%@: the key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: der Schlüssel"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: กุญแจ"
+          }
+        }
+      }
+    },
+    "%@: the key is found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: der Schlüssel ist gefunden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: พบกุญแจแล้ว"
+          }
+        }
+      }
+    },
+    "%@: the lock holds" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: das Schloss hält"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@: แม่กุญแจไม่ยอมเปิด"
+          }
+        }
+      }
+    },
     "(%lld)" : {
       "localizations" : {
         "de" : {
@@ -209,22 +401,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%@: ไม่มีอะไรอีก"
-          }
-        }
-      }
-    },
-    "%@: noticed" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: bemerkt"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%@: ถูกพบเห็น"
           }
         }
       }
@@ -425,6 +601,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$lld จาก %2$lld รูปภาพ"
+          }
+        }
+      }
+    },
+    "A board creaks. They wake and reach for their weapons before you are ready." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Diele knarrt. Sie wachen auf und greifen zu den Waffen, bevor ihr bereit seid."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม้กระดานดังเอี๊ยด พวกมันตื่นและคว้าอาวุธก่อนที่พวกคุณจะพร้อม"
+          }
+        }
+      }
+    },
+    "A child who saw it all tells you what you wanted to know." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Kind, das alles gesehen hat, erzählt euch, was ihr wissen wolltet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เด็กคนหนึ่งที่เห็นทุกอย่างบอกสิ่งที่พวกคุณอยากรู้"
           }
         }
       }
@@ -859,6 +1067,22 @@
         }
       }
     },
+    "Ask around elsewhere" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderswo herumfragen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไปสอบถามที่อื่น"
+          }
+        }
+      }
+    },
     "Ask something else" : {
       "localizations" : {
         "de" : {
@@ -903,6 +1127,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "กลับ"
+          }
+        }
+      }
+    },
+    "Back in %@ you look for somebody who can open that door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück in %@ sucht ihr jemanden, der diese Tür öffnen kann."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เมื่อกลับมาที่%@ พวกคุณมองหาคนที่เปิดประตูบานนั้นได้"
           }
         }
       }
@@ -999,6 +1239,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "หลังก้อนหินที่หลวม พวกคุณพบของที่ซ่อนไว้"
+          }
+        }
+      }
+    },
+    "Behind the door you hear slow breathing and snoring." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinter der Tür hört ihr ruhiges Atmen und Schnarchen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หลังประตูได้ยินเสียงหายใจช้า ๆ และเสียงกรน"
           }
         }
       }
@@ -2149,6 +2405,22 @@
         }
       }
     },
+    "Get help in %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfe in %@ holen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ขอความช่วยเหลือใน%@"
+          }
+        }
+      }
+    },
     "Give up and leave" : {
       "localizations" : {
         "de" : {
@@ -2692,6 +2964,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ดูรอบๆ ก่อน"
+          }
+        }
+      }
+    },
+    "Look for a key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen Schlüssel suchen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "หากุญแจ"
           }
         }
       }
@@ -3375,6 +3663,22 @@
         }
       }
     },
+    "Nobody wants to help you. You have to break the door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niemand will euch helfen. Ihr müsst die Tür aufbrechen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่มีใครอยากช่วย พวกคุณต้องพังประตู"
+          }
+        }
+      }
+    },
     "None" : {
       "comment" : "no rule chosen",
       "localizations" : {
@@ -4022,6 +4326,22 @@
         }
       }
     },
+    "Press on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiterziehen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เดินหน้าต่อ"
+          }
+        }
+      }
+    },
     "quest" : {
       "localizations" : {
         "de" : {
@@ -4324,6 +4644,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เส้นทางสู่%@: สำเร็จ"
+          }
+        }
+      }
+    },
+    "Road to %@: the hard part" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg nach %@: das schwere Stück"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "เส้นทางสู่%@: ช่วงที่ยากลำบาก"
           }
         }
       }
@@ -4698,6 +5034,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ยังเขียนห้องไม่ครบใน: %@"
+          }
+        }
+      }
+    },
+    "Somebody else in %@ must know it. You go from door to door." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand anderes in %@ muss es wissen. Ihr geht von Tür zu Tür."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ต้องมีคนอื่นใน%@รู้เรื่องนี้ พวกคุณจึงไปถามทีละบ้าน"
           }
         }
       }
@@ -5317,6 +5669,22 @@
         }
       }
     },
+    "The lock does not give, and your pick snaps. You need another way in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Schloss gibt nicht nach, und euer Dietrich bricht ab. Ihr braucht einen anderen Weg hinein."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แม่กุญแจไม่ยอมเปิดและที่สะเดาะกุญแจก็หัก พวกคุณต้องหาทางเข้าอื่น"
+          }
+        }
+      }
+    },
     "The lock gives way without a sound." : {
       "localizations" : {
         "de" : {
@@ -5478,6 +5846,22 @@
         }
       }
     },
+    "The path gets harder to follow." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dem Pfad ist immer schwerer zu folgen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ทางเดินเริ่มตามได้ยากขึ้น"
+          }
+        }
+      }
+    },
     "The PDF could not be read" : {
       "localizations" : {
         "de" : {
@@ -5555,6 +5939,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "ฉาก สถานที่ หรือการเผชิญหน้าของการผจญภัยตามลำดับที่เล่น"
+          }
+        }
+      }
+    },
+    "The smith lends you a tool that opens the lock without a sound." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schmied leiht euch ein Werkzeug, das das Schloss lautlos öffnet."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ช่างตีเหล็กให้ยืมเครื่องมือที่เปิดแม่กุญแจได้โดยไม่มีเสียง"
           }
         }
       }
@@ -5719,6 +6119,22 @@
         }
       }
     },
+    "They sleep on. Move quietly and they will not notice you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie schlafen weiter. Bewegt euch leise, dann bemerken sie euch nicht."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกมันยังหลับอยู่ ขยับอย่างเงียบ ๆ แล้วพวกมันจะไม่รู้ตัว"
+          }
+        }
+      }
+    },
     "This adventure has no entries to analyze." : {
       "localizations" : {
         "de" : {
@@ -5843,6 +6259,38 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "เดินทางไป%@"
+          }
+        }
+      }
+    },
+    "Try to persuade %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuchen, %@ zu überreden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ลองเกลี้ยกล่อม%@"
+          }
+        }
+      }
+    },
+    "Under a flat stone lies the key. The door opens quietly." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter einem flachen Stein liegt der Schlüssel. Die Tür öffnet sich leise."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กุญแจอยู่ใต้หินแบนก้อนหนึ่ง ประตูเปิดออกอย่างเงียบเชียบ"
           }
         }
       }
@@ -6128,6 +6576,22 @@
         }
       }
     },
+    "Whoever comes and goes here will have hidden a key nearby. You search along the walls." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wer hier ein und aus geht, hat sicher einen Schlüssel in der Nähe versteckt. Ihr sucht die Mauern ab."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "คนที่เข้าออกที่นี่คงซ่อนกุญแจไว้แถวนี้ พวกคุณจึงค้นหาตามกำแพง"
+          }
+        }
+      }
+    },
     "Words" : {
       "localizations" : {
         "de" : {
@@ -6241,6 +6705,22 @@
         }
       }
     },
+    "You are tired: until you have rested, your next roll is one step harder." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr seid erschöpft: Bis ihr gerastet habt, ist euer nächster Wurf eine Stufe schwerer."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณเหนื่อยล้า: จนกว่าจะได้พัก การทอยครั้งต่อไปจะยากขึ้นหนึ่งระดับ"
+          }
+        }
+      }
+    },
     "You arrive in %@. %@ is the place to hear news, and %@ is not far." : {
       "localizations" : {
         "de" : {
@@ -6253,6 +6733,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "พวกคุณมาถึง%1$@ %2$@คือที่สำหรับฟังข่าวคราว และ%3$@ก็อยู่ไม่ไกล"
+          }
+        }
+      }
+    },
+    "You ask until nightfall and learn nothing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr fragt bis zum Einbruch der Nacht und erfahrt nichts."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณสอบถามจนค่ำแต่ไม่ได้อะไรเลย"
           }
         }
       }
@@ -6349,6 +6845,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "คุณวิ่งหนี และอันตรายถูกทิ้งไว้เบื้องหลัง สิ่งที่คุณทำค้างไว้ก็ยังคงค้างอยู่"
+          }
+        }
+      }
+    },
+    "You search for a long time before you find the key. Whoever is inside has heard you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr sucht lange, bis ihr den Schlüssel findet. Wer drinnen ist, hat euch gehört."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "พวกคุณค้นอยู่นานกว่าจะเจอกุญแจ คนที่อยู่ข้างในได้ยินพวกคุณแล้ว"
           }
         }
       }

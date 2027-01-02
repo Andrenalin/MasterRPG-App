@@ -112,8 +112,9 @@ struct AdventureGeneratorTreeTests {
         #expect(try node("Village 1", in: huge).options.filter { $0.kind == .question }.count == 3, "two talks and a side step")
         #expect(try node("Talk with the innkeeper", in: less).options.filter { $0.kind == .question }.count == 3)
         #expect(try node("Talk with the innkeeper", in: less).checks.isEmpty)
-        #expect(try node("Talk with the innkeeper", in: huge).options.filter { $0.kind == .question }.count == 4)
-        #expect(try node("Talk with the innkeeper", in: huge).checks.count == 1)
+        #expect(try node("Talk with the innkeeper", in: huge).options.filter { $0.kind == .question }.count == 5, "four and persuading")
+        #expect(try node("Talk with the innkeeper", in: huge).checks.isEmpty, "the roll has a step of its own")
+        #expect(try node("the innkeeper: persuading", in: huge).checks.count == 1)
     }
 
     @Test("Every check names a skill and a difficulty and leads somewhere either way; a deadly story asks for more")
@@ -127,6 +128,38 @@ struct AdventureGeneratorTreeTests {
         #expect(easy.contains { $0.title.hasPrefix("Perception: ") })
         #expect(!easy.contains { $0.title.hasSuffix("extreme") })
         #expect(deadly.allSatisfy { $0.title.hasSuffix("very hard") || $0.title.hasSuffix("extreme") })
+    }
+
+    @Test("A step with a check offers nothing else, and there is only one roll in it", arguments: CoMasterStoryAmount.allCases)
+    func checksStandAlone(amount: CoMasterStoryAmount) throws {
+        let tree = try story(places: 4, amount: amount).tree
+        for step in tree.allNodes where !step.checks.isEmpty {
+            #expect(step.options.isEmpty, "\(step.name)")
+            #expect(step.checks.count == 1, "\(step.name)")
+        }
+    }
+
+    @Test("A lock that holds sends the party for a key or for help, and both lead inside", arguments: CoMasterStoryAmount.allCases)
+    func detour(amount: CoMasterStoryAmount) throws {
+        let tree = try story(places: 1, amount: amount).tree
+        let held = try node("Place 1: the lock holds", in: tree)
+        #expect(held.options.map(\.label) == ["Look for a key", "Get help in Village 1"])
+        for name in ["Place 1: the key", "Place 1: help"] {
+            let check = try #require(try node(name, in: tree).checks.first)
+            for outcome in check.outcomes {
+                let next = try #require(tree.node(outcome.targetId))
+                #expect(next.options.map(\.label) == ["Go inside"], "\(next.name)")
+            }
+        }
+    }
+
+    @Test("A refused persuasion sends the party to ask around")
+    func refused() throws {
+        let tree = try story(places: 1).tree
+        let refusal = try node("the innkeeper: no more", in: tree)
+        #expect(refusal.options.map(\.label) == ["Ask around elsewhere", "Back to Village 1"])
+        #expect(try node("the innkeeper: asking around", in: tree).checks.count == 1)
+        #expect(try node("the innkeeper: nobody talks", in: tree).text.contains("tired"))
     }
 
     @Test("The road plays on the region, the village and the door on the village's Map, the place on its own")
@@ -178,7 +211,7 @@ struct AdventureGeneratorTreeTests {
         #expect(tree.endings.contains { $0.text == "You walk away." })
         let talk = try node("Talk with Old Berta", in: tree)
         #expect(talk.options.first?.label == "Who rings the bell?")
-        #expect(talk.options.filter { $0.kind == .question }.count == 3, "plain questions fill up")
+        #expect(talk.options.filter { $0.kind == .question }.count == 4, "plain questions fill up to three, and persuading")
         #expect(try node("Old Berta: Who rings the bell?", in: tree).text == "Nobody alive.")
         #expect(try node("Old Berta: what they keep to themselves", in: tree).text == "The key is under the stone.")
         #expect(try node("Road to Village 1", in: tree).text == "A cart lies across the road.")

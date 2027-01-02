@@ -282,9 +282,18 @@ struct CoMasterControllerTests {
         let listen = CoMasterRoomAction.listen(doorId: fixture.doorIds[0], roomName: "Room 2")
         #expect(actions() == [.search, .gamble(label: "Pick the lock"), listen])
         let choices = controller.choices(of: fixture.model)
-        #expect(choices.prefix(4) == [
-            .act(.search), .risk(label: "Pick the lock", isSuccess: true), .risk(label: "Pick the lock", isSuccess: false), .act(listen)
+        #expect(choices.prefix(3) == [.act(.search), .act(.gamble(label: "Pick the lock")), .act(listen)])
+
+        // Taking the risk leaves nothing but its roll, and holds the party until it is made.
+        controller.perform(.act(.gamble(label: "Pick the lock")))
+        await fixture.settle()
+        #expect(controller.choices(of: fixture.model) == [
+            .risk(label: "Pick the lock", isSuccess: true), .risk(label: "Pick the lock", isSuccess: false)
         ])
+        controller.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+        #expect(fixture.model.notice == .rollFirst)
+        #expect(fixture.model.partyRoomId == fixture.roomIds[0])
 
         controller.perform(.search, in: fixture.model)
         controller.perform(.search, in: fixture.model)
@@ -330,6 +339,55 @@ struct CoMasterControllerTests {
         controller.perform(.bodies, in: fixture.model)
         #expect(controller.situation(of: fixture.model).roomActions.isEmpty)
         #expect(fixture.model.discoveries[fixture.roomIds[1]]?.first?.text == "A rusted key hangs from a belt.")
+    }
+
+    /// The party steps into Room 2, where the goblin sleeps.
+    private static func enterSleepers() async throws -> Fixture {
+        let fixture = try await makeFixture()
+        var entries = fixture.map.entries
+        entries[1].content = "A dormitory.\n\n🔍 A coin.\n💀 A key.\n💤 Stealth: hard | It snores on. | It wakes."
+        fixture.map.entries = entries
+        fixture.root.coMasterController.perform(.enterMap)
+        await fixture.settle()
+        fixture.root.coMasterController.tapDoor(fixture.doorIds[0])
+        await fixture.settle()
+        return fixture
+    }
+
+    @Test("Sleepers are rolled past: they hold nothing and the way on is open")
+    func sneakPast() async throws {
+        let fixture = try await Self.enterSleepers()
+        let controller = fixture.root.coMasterController
+        #expect(controller.phase(of: fixture.model) == .sleepers(["Goblin"]))
+        #expect(controller.choices(of: fixture.model) == [
+            .sneak(title: "Stealth: hard", isSuccess: true), .sneak(title: "Stealth: hard", isSuccess: false)
+        ])
+
+        controller.perform(.sneak(title: "Stealth: hard", isSuccess: true))
+        await fixture.settle()
+
+        #expect(controller.phase(of: fixture.model) == .exploring)
+        #expect(controller.situation(of: fixture.model).roomActions == [.search], "no bodies to search: it is alive")
+        #expect(fixture.model.discoveries[fixture.roomIds[1]]?.first?.text == "It snores on.")
+        controller.tapDoor(fixture.doorIds[1])
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[2])
+    }
+
+    @Test("A failed roll wakes the sleepers: they have to be fought")
+    func wakeSleepers() async throws {
+        let fixture = try await Self.enterSleepers()
+        let controller = fixture.root.coMasterController
+
+        controller.perform(.sneak(title: "Stealth: hard", isSuccess: false))
+        await fixture.settle()
+
+        #expect(controller.phase(of: fixture.model) == .foes(["Goblin"]))
+        #expect(controller.choices(of: fixture.model).first == .startBattle)
+        #expect(fixture.model.discoveries[fixture.roomIds[1]]?.first?.text == "It wakes.")
+        controller.tapDoor(fixture.doorIds[1])
+        await fixture.settle()
+        #expect(fixture.model.notice == .lockedByFoes(roomName: "Room 2"))
     }
 
     @Test("A step on the Map the party stands on goes on there: a conversation and back, and a walk to a named room")
@@ -476,6 +534,44 @@ struct CoMasterControllerTests {
         controller.perform(.endBattle)
         await fixture.settle()
         #expect(!fixture.root.mapRoot.mapGameControllable.battleRoundModel.isRunning)
+    }
+
+    @Test("A room behind an archway is a choice; a living creature holds the party as it does at a door")
+    func archway() async throws {
+        let fixture = try await Self.makeFixture()
+        let map = fixture.map
+        // No doors: a wall with a gap between the first two rooms, a whole one between the second and the third.
+        let walls = [
+            Self.rect(96, 8, y: 0, 20), Self.rect(96, 8, y: 80, 20), Self.rect(196, 8, y: 0, 100)
+        ].map { MapEntryModel(id: UUID(), name: "", content: "", coordinates: $0, roomType: .wall) }
+        map.entries = map.entries.filter(\.isRoom) + walls
+        map.pixelsPerMeter = 40
+
+        let controller = fixture.root.coMasterController
+        controller.perform(.enterMap)
+        await fixture.settle()
+        let there = CoMasterRoomExit(archwayTo: fixture.roomIds[1], roomName: "Room 2")
+        #expect(controller.situation(of: fixture.model).exits == [there])
+
+        controller.perform(.room(there))
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[1])
+        #expect(fixture.room(1)?.isShown == true)
+        #expect(fixture.room(2)?.isShown == false)
+        #expect(fixture.map.mapPins.first { $0.id == fixture.monsterId }?.isShown == true)
+        #expect(controller.situation(of: fixture.model).exits.isEmpty, "the goblin is in the way")
+
+        let back = CoMasterRoomExit(archwayTo: fixture.roomIds[0], roomName: "Room 1")
+        controller.perform(.room(back))
+        await fixture.settle()
+        #expect(fixture.model.notice == .lockedByFoes(roomName: "Room 2"))
+        #expect(fixture.model.partyRoomId == fixture.roomIds[1])
+
+        _ = fixture.root.mapRoot.mapGameControllable.toggleDeadPin(itemId: fixture.mapId, pinId: fixture.monsterId)
+        #expect(controller.situation(of: fixture.model).exits == [back])
+        controller.perform(.room(back))
+        await fixture.settle()
+        #expect(fixture.model.partyRoomId == fixture.roomIds[0])
     }
 
     @Test("Stairs are not used while a battle runs")

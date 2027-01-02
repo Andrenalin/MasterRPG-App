@@ -92,6 +92,8 @@ public struct MapPlaceRoom: Sendable, Equatable, Identifiable {
     /// Halls, stairs and the like: a place to pass, not to stay.
     public var isPassage: Bool
     public var story: Int
+    /// A bedroom, a barracks and the like: whoever is there may be asleep.
+    public var isForSleeping = false
 }
 
 /// A place made and described, not saved yet. The rooms are known, so that people and loot can be put in them before the maps
@@ -146,7 +148,7 @@ extension MapRootModel {
             guard let number = room.number, let kind = room.kind else { return nil }
             return MapPlaceRoom(
                 id: room.id, number: number, kind: kind.englishName, name: room.title,
-                isPassage: kind.profile.isCirculation, story: room.story
+                isPassage: kind.profile.isCirculation, story: room.story, isForSleeping: kind.isForSleeping
             )
         }
         return MapPlaceDraft(

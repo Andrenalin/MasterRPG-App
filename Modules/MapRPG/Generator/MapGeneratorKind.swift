@@ -39,6 +39,15 @@ enum MapGeneratorKind: String, CaseIterable, Hashable, Sendable {
         return result
     }
 
+    /// Whether people or animals sleep here.
+    var isForSleeping: Bool {
+        switch self {
+        case .guestRoom, .bedroom, .masterBedroom, .servantsQuarters, .acolyteCell, .barracks, .officerQuarters, .minerQuarters,
+             .den, .crewQuarters, .captainQuarters: true
+        default: false
+        }
+    }
+
     var profile: MapGeneratorKindProfile {
         switch self {
         case .hall:

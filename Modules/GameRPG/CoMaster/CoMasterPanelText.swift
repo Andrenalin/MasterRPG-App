@@ -12,6 +12,7 @@ enum CoMasterPanelText {
         switch phase {
         case .reading, .arriving: nil
         case .foes(let names): text("Foes in the room: \(names.joined(separator: ", "))", locale)
+        case .sleepers(let names): text("Asleep in the room: \(names.joined(separator: ", ")). The players roll to get past them.", locale)
         case .fight(let allDown):
             allDown
                 ? text("The foes are down. The battle ends.", locale)
@@ -31,7 +32,7 @@ enum CoMasterPanelText {
         case .option(let option): option.label
         case .room(let exit): text("Go to \(exit.roomName)", locale)
         case .act(let action): title(of: action, locale: locale)
-        case .check(_, let isSuccess, _), .risk(_, let isSuccess):
+        case .check(_, let isSuccess, _), .risk(_, let isSuccess), .sneak(_, let isSuccess):
             isSuccess ? text("Success", locale) : text("Failure", locale)
         }
     }
@@ -62,6 +63,7 @@ enum CoMasterPanelText {
         case .noStairs: text("The party does not stand in a staircase. Use a door.", locale)
         case .battleNotStarted: text("The battle could not be started.", locale)
         case .mapMissing: text("The Map of this step is missing. The story goes on without it.", locale)
+        case .rollFirst: text("Roll first, then go on.", locale)
         }
     }
 

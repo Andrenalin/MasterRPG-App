@@ -188,7 +188,7 @@ extension AdventureRootModel {
                 language: language, model: settings.model
             ), writeRooms: { try await writers.mapRooms($0, settings.model) })
             let theme = "\(location.place) \(location.name) \(location.foes) \(location.summary)"
-            let encounters = try await writers.encounters(AdventureEncounterRequest(
+            var encounters = try await writers.encounters(AdventureEncounterRequest(
                 adventureTitle: outline.title, hook: outline.hook, type: settings.typeDescription, tone: settings.toneDescription,
                 danger: settings.danger.englishName, locationName: location.name, place: location.place,
                 locationSummary: location.summary, foes: location.foes, clue: location.clue,
@@ -204,6 +204,10 @@ extension AdventureRootModel {
             ))
             var roomStories = AdventureRoomStoryResult()
             if settings.coMaster != nil {
+                // Before the room stories, which tell of the creatures that stand there.
+                AdventureFightPlan.apply(
+                    to: &encounters, rooms: draft.rooms, danger: settings.danger, seed: settings.seed &+ UInt64(index)
+                )
                 // One more request for the place: what is found and heard in its rooms, and the risks to take. The foes are named as
                 // the encounter writer chose them, before the new Characters exist.
                 let rooms = draft.rooms.filter { !$0.isPassage }.map { room -> AdventureRoomStoryRequest.Room in
@@ -473,8 +477,12 @@ extension AdventureRootModel {
                         // What the party finds and may do here stands in the room's entry of the Adventure, which the Map links.
                         let entryId = UUID()
                         roomEntryIds[room.id] = entryId
+                        let sleepRoll = room.isForSleeping
+                            ? AdventureStorySkill.stealth.roll(.of(settings.danger, turn: room.number), code: settings.language.id)
+                            : nil
                         roomActions[room.id] = AdventureRoomStoryAssembler.actions(
-                            for: plan, written: item.roomStories.rooms[room.number], languageCode: settings.language.id
+                            for: plan, written: item.roomStories.rooms[room.number], languageCode: settings.language.id,
+                            sleepRoll: sleepRoll
                         ).lines
                         lines.append(LinkBuilder.markdown(name: outline.title, module: .adventure, itemId: outcome.adventureId, entryId: entryId))
                     }

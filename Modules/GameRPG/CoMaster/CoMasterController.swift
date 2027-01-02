@@ -28,28 +28,46 @@ struct CoMasterController: Sendable {
         let map = maps.liveMap(for: mapId)
         let entries = map.entries
         guard let room = entries.first(where: { $0.id == roomId }) else { return situation }
-        situation.foesInPartyRoom = MapDoorRules.livingCreatures(in: room, pins: map.mapPins).map(\.name)
+        let living = MapDoorRules.livingCreatures(in: room, pins: map.mapPins).map(\.name)
+        // Sleepers the party got past are alive, but hold nothing.
+        situation.foesInPartyRoom = model.sneakedRoomIds.contains(roomId) ? [] : living
         situation.hasStairs = MapStairLink.destination(of: room, leaving: mapId).map { model.node.mapIds.contains($0.mapId) } ?? false
         // What the room offers: search, the bodies of the creatures that are down, a risk. Not while creatures hold the room.
         let isFree = situation.foesInPartyRoom.isEmpty
         let actions = CoMasterRoomActions(content: content(of: room, in: model))
+        if !isFree, !model.wokenRoomIds.contains(roomId) { situation.sleepRoll = actions.sleep?.label }
         func offer(_ action: CoMasterRoomAction, if isOffered: Bool) {
             if isFree, isOffered, !model.isDone(action, in: roomId) { situation.roomActions.append(action) }
         }
         offer(.search, if: actions.search != nil)
-        offer(.bodies, if: actions.bodies != nil)
-        if let gamble = actions.gamble { offer(.gamble(label: gamble.label), if: true) }
+        offer(.bodies, if: actions.bodies != nil && living.isEmpty)
+        if let gamble = actions.gamble {
+            let action = CoMasterRoomAction.gamble(label: gamble.label)
+            if isFree, model.attemptedRiskRoomIds.contains(roomId), !model.isDone(action, in: roomId) {
+                situation.riskUnderway = gamble.label
+            }
+            offer(action, if: true)
+        }
         var seen: Set<UUID> = []
         for door in entries where door.roomType == .door {
             let touching = MapDoorRules.rooms(touching: door, in: entries)
             guard touching.contains(where: { $0.id == roomId }),
-                  MapDoorRules.lockingRoom(of: door, in: entries, pins: map.mapPins) == nil else { continue }
+                  MapDoorRules.lockingRoom(of: door, in: entries, pins: map.mapPins, sneaked: model.sneakedRoomIds) == nil
+            else { continue }
             let others = touching.filter { $0.id != roomId }
             guard let destination = others.first(where: { !$0.isShown }) ?? others.first, seen.insert(destination.id).inserted else { continue }
             situation.exits.append(CoMasterRoomExit(doorId: door.id, roomName: destination.name))
             // A room not opened yet may be listened to first.
             if !destination.isShown, CoMasterRoomActions(content: content(of: destination, in: model)).listen != nil {
                 offer(.listen(doorId: door.id, roomName: destination.name), if: true)
+            }
+        }
+        if let partyRoom = entries.first(where: { $0.id == roomId }) {
+            for destination in MapDoorRules.roomsThroughArchways(of: partyRoom, in: entries, pixelsPerMeter: map.pixelsPerMeter) {
+                guard MapDoorRules.lockingRoom(among: [partyRoom, destination], pins: map.mapPins, sneaked: model.sneakedRoomIds) == nil,
+                      seen.insert(destination.id).inserted
+                else { continue }
+                situation.exits.append(CoMasterRoomExit(archwayTo: destination.id, roomName: destination.name))
             }
         }
         return situation
@@ -158,11 +176,19 @@ struct CoMasterController: Sendable {
         case .stairs:
             if let roomId = model.partyRoomId { await useStairs(of: roomId, in: model) }
         case .room(let exit):
-            await openDoor(exit.doorId, in: model)
+            switch exit.way {
+            case .door(let doorId): await openDoor(doorId, in: model)
+            case .archway(let roomId): await passArchway(to: roomId, in: model)
+            }
+        case .act(.gamble):
+            // Taking the risk only opens the roll; how it went is the next choice.
+            if let roomId = model.partyRoomId { model.attemptRisk(in: roomId) }
         case .act(let action):
             perform(action, in: model)
         case .risk(let label, let isSuccess):
             perform(.gamble(label: label), isSuccess: isSuccess, in: model)
+        case .sneak(_, let isSuccess):
+            sneak(isSuccess: isSuccess, in: model)
         case .option(let option), .check(_, _, let option):
             if maps.battleRoundModel.isRunning { _ = root.battleRoundController.end() }
             if case .check(let title, _, _) = choice { model.recordRolledCheck(title) }
@@ -211,6 +237,23 @@ struct CoMasterController: Sendable {
         model.record(action, in: roomId, discovery: discovery)
     }
 
+    /// How the players' roll to get past the sleepers of the room went: they sleep on, or they wake and have to be fought.
+    private func sneak(isSuccess: Bool, in model: CoMasterGameModel) {
+        guard model.mapIsEntered, let mapId = model.partyMapId, let roomId = model.partyRoomId,
+              let room = maps.liveMap(for: mapId).entries.first(where: { $0.id == roomId }),
+              let roll = CoMasterRoomActions(content: content(of: room, in: model)).sleep else { return }
+        let found = isSuccess ? roll.success : roll.failure
+        let discovery = CoMasterDiscovery(heading: roll.label, text: LinkBuilder.labels(in: found))
+        model.recordSneak(in: roomId, isSuccess: isSuccess, discovery: discovery)
+    }
+
+    /// Whether a roll is open at the step or in the room: the party goes nowhere before it is made.
+    private func isRollOpen(in model: CoMasterGameModel) -> Bool {
+        let situation = situation(of: model)
+        return situation.riskUnderway != nil
+            || choices(of: model).contains { if case .check = $0 { true } else { false } }
+    }
+
     // MARK: - Maps
 
     /// A step on the Map the party stands on needs no new entering: the party goes on there, or walks to the room the step
@@ -249,16 +292,8 @@ struct CoMasterController: Sendable {
             model.notice = .doorNotNextToParty
             return
         }
-        let locking = MapDoorRules.lockingRoom(of: door, in: entries, pins: map.mapPins)
-        switch CoMasterDirector.passage(battleIsRunning: maps.battleRoundModel.isRunning, lockedByFoes: locking != nil) {
-        case .allowed: break
-        case .battleRunning:
-            model.notice = .battleRunning
-            return
-        case .blockedByFoes:
-            model.notice = .lockedByFoes(roomName: locking?.name ?? "")
-            return
-        }
+        let locking = MapDoorRules.lockingRoom(of: door, in: entries, pins: map.mapPins, sneaked: model.sneakedRoomIds)
+        guard mayLeave(lockedBy: locking, in: model) else { return }
         let others = touching.filter { $0.id != partyRoomId }
         guard let destination = others.first(where: { !$0.isShown }) ?? others.first else {
             model.notice = .nothingBehind
@@ -269,6 +304,37 @@ struct CoMasterController: Sendable {
         let hidden = MapDoorRules.roomsBehind(door, in: maps.liveMap(for: mapId).entries)
         if !hidden.isEmpty { _ = maps.setRoomsShown(itemId: mapId, roomIds: hidden.map(\.id), isShown: true) }
         await arrive(in: destination, of: mapId, model: model)
+    }
+
+    /// The party walks through an archway of its room into the room behind it.
+    private func passArchway(to roomId: UUID, in model: CoMasterGameModel) async {
+        guard model.mapIsEntered, let mapId = model.partyMapId, let partyRoomId = model.partyRoomId else { return }
+        let map = maps.liveMap(for: mapId)
+        guard let partyRoom = map.entries.first(where: { $0.id == partyRoomId }),
+              let destination = MapDoorRules.roomsThroughArchways(of: partyRoom, in: map.entries, pixelsPerMeter: map.pixelsPerMeter)
+                  .first(where: { $0.id == roomId })
+        else {
+            model.notice = .nothingBehind
+            return
+        }
+        let locking = MapDoorRules.lockingRoom(among: [partyRoom, destination], pins: map.mapPins, sneaked: model.sneakedRoomIds)
+        guard mayLeave(lockedBy: locking, in: model) else { return }
+        if !destination.isShown { _ = maps.setRoomsShown(itemId: mapId, roomIds: [destination.id], isShown: true) }
+        await arrive(in: destination, of: mapId, model: model)
+    }
+
+    /// Whether the party may walk into another room now; says why when it may not.
+    private func mayLeave(lockedBy locking: MapEntryModel?, in model: CoMasterGameModel) -> Bool {
+        if isRollOpen(in: model) {
+            model.notice = .rollFirst
+            return false
+        }
+        switch CoMasterDirector.passage(battleIsRunning: maps.battleRoundModel.isRunning, lockedByFoes: locking != nil) {
+        case .allowed: return true
+        case .battleRunning: model.notice = .battleRunning
+        case .blockedByFoes: model.notice = .lockedByFoes(roomName: locking?.name ?? "")
+        }
+        return false
     }
 
     private func useStairs(of roomId: UUID, in model: CoMasterGameModel) async {
@@ -284,7 +350,11 @@ struct CoMasterController: Sendable {
             model.notice = .battleRunning
             return
         }
-        if !MapDoorRules.livingCreatures(in: room, pins: map.mapPins).isEmpty {
+        if isRollOpen(in: model) {
+            model.notice = .rollFirst
+            return
+        }
+        if !model.sneakedRoomIds.contains(room.id), !MapDoorRules.livingCreatures(in: room, pins: map.mapPins).isEmpty {
             model.notice = .lockedByFoes(roomName: room.name)
             return
         }

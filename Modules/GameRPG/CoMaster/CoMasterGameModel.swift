@@ -18,6 +18,8 @@ enum CoMasterNotice: Equatable, Sendable {
     case battleNotStarted
     /// The Map of the step is gone or has no room.
     case mapMissing
+    /// A roll is open: the party goes nowhere before it is made.
+    case rollFirst
 }
 
 /// What the party found or heard in a room: shown in the Story View under the room's text.
@@ -69,6 +71,26 @@ final class CoMasterGameModel {
     func recordRolledCheck(_ title: String) {
         rolledChecks[nodeId, default: []].insert(title)
     }
+    /// The rooms whose risk the party is taking or has taken.
+    private(set) var attemptedRiskRoomIds: Set<UUID> = []
+    /// The rooms whose sleeping creatures the party got past, and those where it woke them.
+    private(set) var sneakedRoomIds: Set<UUID> = []
+    private(set) var wokenRoomIds: Set<UUID> = []
+
+    func attemptRisk(in roomId: UUID) {
+        attemptedRiskRoomIds.insert(roomId)
+    }
+
+    /// The roll to get past the sleepers of the room was made.
+    func recordSneak(in roomId: UUID, isSuccess: Bool, discovery: CoMasterDiscovery) {
+        if isSuccess {
+            sneakedRoomIds.insert(roomId)
+        } else {
+            wokenRoomIds.insert(roomId)
+        }
+        discoveries[roomId, default: []].append(discovery)
+    }
+
     /// The room the party was last in on each Map, by Map: travelling on a hex map shows the way from there.
     var lastRoomIds: [UUID: UUID] = [:]
 

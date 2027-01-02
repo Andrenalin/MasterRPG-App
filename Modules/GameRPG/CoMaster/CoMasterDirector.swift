@@ -6,10 +6,27 @@ import Foundation
 // The decision tree of a Co-Master game as a small state machine: what the party can do in the step it is in. Pure; the game fills
 // `CoMasterSituation` from the live map and carries out the choices.
 
-/// A way out of the room the party stands in, through a door.
+/// A way out of the room the party stands in, through a door or an archway.
 struct CoMasterRoomExit: Equatable, Sendable {
-    var doorId: UUID
+    /// What the party goes through.
+    enum Way: Hashable, Sendable {
+        case door(UUID)
+        /// The gap the walls leave to the room with this id.
+        case archway(roomId: UUID)
+    }
+
+    var way: Way
     var roomName: String
+
+    init(doorId: UUID, roomName: String) {
+        way = .door(doorId)
+        self.roomName = roomName
+    }
+
+    init(archwayTo roomId: UUID, roomName: String) {
+        way = .archway(roomId: roomId)
+        self.roomName = roomName
+    }
 }
 
 /// Something the party can do in the room it stands in besides leaving it: what the room's entry offers (see
@@ -51,6 +68,10 @@ struct CoMasterSituation: Equatable, Sendable {
     var visitedIds: Set<UUID> = []
     /// The checks of this step the party has rolled already.
     var rolledChecks: Set<String> = []
+    /// What is rolled to get past the creatures of the party's room, while they are asleep and nobody has rolled.
+    var sleepRoll: String?
+    /// The risk of the room the party is taking right now.
+    var riskUnderway: String?
 }
 
 /// Where the party is in a step.
@@ -61,6 +82,8 @@ enum CoMasterPhase: Equatable, Sendable {
     case arriving
     /// Creatures stand in the room: fight or flee.
     case foes([String])
+    /// The creatures of the room are asleep: the players roll to get past them.
+    case sleepers([String])
     /// The battle runs. `allDown` when no creature of it is alive: end it.
     case fight(allDown: Bool)
     /// The room is free: go through a door, up or down, or on with the story.
@@ -83,6 +106,8 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
     case check(title: String, isSuccess: Bool, option: CoMasterTree.Option)
     /// How a risk of the room ended.
     case risk(label: String, isSuccess: Bool)
+    /// Whether the party got past the sleeping creatures, as the host says.
+    case sneak(title: String, isSuccess: Bool)
 
     var id: String {
         switch self {
@@ -92,17 +117,18 @@ enum CoMasterChoice: Equatable, Sendable, Identifiable {
         case .stairs: "stairs"
         case .finish: "finish"
         case .option(let option): "option-\(option.targetId)-\(option.kind)-\(option.label)"
-        case .room(let exit): "room-\(exit.doorId)"
+        case .room(let exit): "room-\(exit.way)"
         case .act(let action): "act-\(action.id)"
         case .check(let title, let isSuccess, let option): "check-\(title)-\(isSuccess)-\(option.targetId)-\(option.label)"
         case .risk(let label, let isSuccess): "risk-\(label)-\(isSuccess)"
+        case .sneak(let title, let isSuccess): "sneak-\(title)-\(isSuccess)"
         }
     }
 
     /// What is rolled for this button: the buttons of one roll stand together under it.
     var rollTitle: String? {
         switch self {
-        case .check(let title, _, _): title
+        case .check(let title, _, _), .sneak(let title, _): title
         case .risk(let label, _): label
         case .enterMap, .startBattle, .endBattle, .stairs, .finish, .option, .room, .act: nil
         }
@@ -114,12 +140,14 @@ enum CoMasterDirector {
         guard node.hasMap, !situation.isMapMissing else { return .reading }
         if !situation.mapIsEntered { return .arriving }
         if situation.battleIsRunning { return .fight(allDown: situation.foesInPartyRoom.isEmpty) }
-        if !situation.foesInPartyRoom.isEmpty { return .foes(situation.foesInPartyRoom) }
+        if !situation.foesInPartyRoom.isEmpty {
+            return situation.sleepRoll == nil ? .foes(situation.foesInPartyRoom) : .sleepers(situation.foesInPartyRoom)
+        }
         return .exploring
     }
 
     /// The buttons of a step. Creatures in the room leave the fight and, where the story allows it, the way out; a battle leaves
-    /// nothing but its end. A step without a choice ends the story.
+    /// nothing but its end. A roll that is open is the only thing to choose. A step without a choice ends the story.
     static func choices(for node: CoMasterTree.Node, in situation: CoMasterSituation) -> [CoMasterChoice] {
         // The same button written twice is one button: two equal ids would confuse the list.
         var seen: Set<String> = []
@@ -141,8 +169,9 @@ enum CoMasterDirector {
         let retreats = node.options.filter { $0.kind == .retreat }.map(CoMasterChoice.option)
         switch phase(of: node, in: situation) {
         case .reading:
+            if !checks.isEmpty { return checks }
             // Without its Map there is no room to run from a fight in: the way out is offered here.
-            let choices = questions + checks + (situation.isMapMissing ? goes + retreats : goes)
+            let choices = questions + (situation.isMapMissing ? goes + retreats : goes)
             return choices.isEmpty ? [.finish] : choices
         case .arriving:
             return [.enterMap]
@@ -150,14 +179,19 @@ enum CoMasterDirector {
             return allDown ? [.endBattle] : []
         case .foes:
             return [.startBattle] + retreats
+        case .sleepers:
+            guard let roll = situation.sleepRoll else { return [] }
+            return [.sneak(title: roll, isSuccess: true), .sneak(title: roll, isSuccess: false)]
         case .exploring:
-            // What the party can do here comes first (search, then listen, then risk), then what the step asks, then where it
-            // can go. A risk is two buttons: how the roll of the players went.
-            var choices: [CoMasterChoice] = situation.roomActions.flatMap { action -> [CoMasterChoice] in
-                guard case .gamble(let label) = action else { return [.act(action)] }
+            // A risk the party takes: how the roll of the players went, and nothing else. Then what the step asks to roll.
+            if let label = situation.riskUnderway {
                 return [.risk(label: label, isSuccess: true), .risk(label: label, isSuccess: false)]
             }
-            choices.append(contentsOf: questions + checks)
+            if !checks.isEmpty { return checks }
+            // What the party can do here comes first (search, then listen, then risk), then what the step asks, then where it
+            // can go.
+            var choices = situation.roomActions.map(CoMasterChoice.act)
+            choices.append(contentsOf: questions)
             choices.append(contentsOf: situation.exits.map(CoMasterChoice.room))
             if situation.hasStairs { choices.append(.stairs) }
             choices.append(contentsOf: goes)

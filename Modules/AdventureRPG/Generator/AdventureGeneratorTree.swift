@@ -43,6 +43,11 @@ enum AdventureStorySkill: CaseIterable, Sendable {
         case .survival: AdventureGeneratorLanguage.text("Survival", code: code)
         }
     }
+
+    /// What the players are asked to roll ("Pick Lock: hard").
+    func roll(_ difficulty: AdventureStoryDifficulty, code: String) -> String {
+        "\(name(code: code)): \(difficulty.name(code: code))"
+    }
 }
 
 enum AdventureStoryDifficulty: Int, CaseIterable, Sendable {
@@ -224,12 +229,12 @@ enum AdventureGeneratorTree {
             return text("Loot to roll: \(link)")
         }
 
-        /// A check and where it leads: the players roll, the host says how it went.
+        /// A check and where it leads: the players roll, the host says how it went. A step with a check has no other choice.
         private mutating func check(_ skill: AdventureStorySkill, success: UUID, failure: UUID, harder: Int = 0) -> String {
             let difficulty = AdventureStoryDifficulty.of(telling.danger, turn: turn, harder: harder)
             turn += 1
             return [
-                "\(CoMasterTree.checkMarker) \(skill.name(code: code)): \(difficulty.name(code: code))",
+                "\(CoMasterTree.checkMarker) \(skill.roll(difficulty, code: code))",
                 link(CoMasterTree.successMarker, text("It works"), to: success),
                 link(CoMasterTree.failureMarker, text("It fails"), to: failure)
             ].joined(separator: "\n")
@@ -265,23 +270,35 @@ enum AdventureGeneratorTree {
             }
             let succeededId = UUID(), failedId = UUID(), detourId = UUID()
             let detourName = story.scenes.detourName ?? text("An abandoned camp")
-            let detour = telling.amount == .huge ? question(text("Explore: \(detourName)"), to: detourId) : ""
-            add(id, text("Road to \(village)"), [
-                story.scenes.road ?? text("The road to \(village) is long, and someone has been here not long before you."),
-                regionLink, detour,
+            let road = story.scenes.road ?? text("The road to \(village) is long, and someone has been here not long before you.")
+            // A side step is a choice of its own, before the roll: the roll stands alone.
+            var rollId = id
+            if telling.amount == .huge {
+                rollId = UUID()
+                let onward = [question(text("Explore: \(detourName)"), to: detourId), go(text("Press on"), to: rollId)]
+                add(id, text("Road to \(village)"), [road, regionLink, onward.joined(separator: "\n")])
+            }
+            add(rollId, telling.amount == .huge ? text("Road to \(village): the hard part") : text("Road to \(village)"), [
+                telling.amount == .huge ? text("The path gets harder to follow.") : road, regionLink,
                 check(.survival, success: succeededId, failure: failedId)
             ])
             add(succeededId, text("Road to \(village): it works"), [
                 story.scenes.roadSuccess ?? text("You manage it without losing time."), regionLink, arrive
             ])
             add(failedId, text("Road to \(village): it fails"), [
-                story.scenes.roadFailure ?? text("It costs you time and some of your strength, but you go on."), regionLink, arrive
+                story.scenes.roadFailure ?? text("It costs you time and some of your strength, but you go on."), tired,
+                regionLink, arrive
             ])
             guard telling.amount == .huge else { return }
             add(detourId, detourName, [
                 story.scenes.detour ?? text("A cold fire and trampled grass. Whoever rested here left in a hurry, towards \(place)."),
                 go(text("Back to the road"), to: id)
             ])
+        }
+
+        /// What a roll that failed costs besides what the step tells.
+        private var tired: String {
+            text("You are tired: until you have rested, your next roll is one step harder.")
         }
 
         /// The village: the people to talk to, what is worth a look, and the way to the place.
@@ -304,7 +321,10 @@ enum AdventureGeneratorTree {
                 villageLink, choices.joined(separator: "\n")
             ])
             for (index, item) in talks.enumerated() {
-                addTalk(item.id, talk: item.talk, person: item.talk.person ?? item.fallback, back: id, location: location, isSecond: index > 0)
+                addTalk(
+                    item.id, talk: item.talk, person: item.talk.person ?? item.fallback, back: id, location: location,
+                    village: story.village, isSecond: index > 0
+                )
             }
             guard telling.amount != .less else { return }
             add(clueId, clueName, [
@@ -315,7 +335,8 @@ enum AdventureGeneratorTree {
 
         /// A conversation: questions to ask one after another, and from a medium story on something only told when persuaded.
         private mutating func addTalk(
-            _ id: UUID, talk: AdventureTalk, person: String, back: UUID, location: AdventureOutline.Location, isSecond: Bool
+            _ id: UUID, talk: AdventureTalk, person: String, back: UUID, location: AdventureOutline.Location,
+            village home: AdventureStoryVillage?, isSecond: Bool
         ) {
             let plain: [AdventureTalk.Exchange] = [
                 .init(question: text("What do you know about \(location.name)?"), answer: text("\"People keep away from it.\" \(location.summary)")),
@@ -327,15 +348,15 @@ enum AdventureGeneratorTree {
             // Plain questions fill up what the writer did not give.
             let exchanges = Array((talk.exchanges + plain.dropFirst(talk.exchanges.count)).prefix(wanted))
             let answerIds = exchanges.map { _ in UUID() }
-            let secretId = UUID(), refusalId = UUID()
+            let persuadeId = UUID(), secretId = UUID(), refusalId = UUID()
             let hasSecret = telling.amount != .less
 
-            var lines = zip(exchanges, answerIds).map { question($0.question, to: $1) }.joined(separator: "\n")
-            lines += "\n" + go(text("End the talk"), to: back)
+            var lines = zip(exchanges, answerIds).map { question($0.question, to: $1) }
+            if hasSecret { lines.append(question(text("Try to persuade \(person)"), to: persuadeId)) }
+            lines.append(go(text("End the talk"), to: back))
             var parts = [talk.greeting ?? text("\(person) looks up and waits for your questions.")]
             if hasSecret { parts.append(text("There is more to be heard here, if you can persuade them.")) }
-            parts.append(lines)
-            if hasSecret { parts.append(check(.persuade, success: secretId, failure: refusalId)) }
+            parts.append(lines.joined(separator: "\n"))
             add(id, text("Talk with \(person)"), parts)
 
             let ask = go(text("Ask something else"), to: id)
@@ -344,9 +365,30 @@ enum AdventureGeneratorTree {
             }
             guard hasSecret else { return }
             let clue = isSecond || location.clue.isEmpty ? text("\"Do not use the front door, and look under the floor.\"") : location.clue
-            add(secretId, text("\(person): what they keep to themselves"), [talk.secret ?? clue, ask])
+            add(persuadeId, text("\(person): persuading"), [
+                text("\(person) hesitates. There is something they are not saying."),
+                check(.persuade, success: secretId, failure: refusalId)
+            ])
+            let secret = talk.secret ?? clue
+            add(secretId, text("\(person): what they keep to themselves"), [secret, ask])
+            // Refused: what they know has to be found out elsewhere.
+            let searchId = UUID(), heardId = UUID(), unheardId = UUID()
+            let village = home?.name ?? location.name
+            let villageLink = home.map { map($0.name, $0.mapId, room: $0.innRoomId) } ?? ""
+            let leave = go(text("Back to \(village)"), to: back)
             add(refusalId, text("\(person): no more"), [
-                talk.refusal ?? text("\"I have said enough,\" and the talk turns to other things."), ask
+                talk.refusal ?? text("\"I have said enough,\" and the talk turns to other things."),
+                [go(text("Ask around elsewhere"), to: searchId), leave].joined(separator: "\n")
+            ])
+            add(searchId, text("\(person): asking around"), [
+                text("Somebody else in \(village) must know it. You go from door to door."), villageLink,
+                check(.perception, success: heardId, failure: unheardId)
+            ])
+            add(heardId, text("\(person): somebody talks"), [
+                text("A child who saw it all tells you what you wanted to know."), secret, villageLink, leave
+            ])
+            add(unheardId, text("\(person): nobody talks"), [
+                text("You ask until nightfall and learn nothing."), tired, villageLink, leave
             ])
         }
 
@@ -377,7 +419,43 @@ enum AdventureGeneratorTree {
             add(quietId, text("\(place): quietly in"), [
                 story.scenes.quietEntry ?? text("The lock gives way without a sound."), entrance, inside
             ])
-            add(noticedId, text("\(place): noticed"), [
+            addDetour(noticedId, inside: inside, entrance: entrance, place: place, story: story)
+        }
+
+        /// The lock holds: the party has to find the key or somebody who helps before it gets in.
+        private mutating func addDetour(
+            _ id: UUID, inside: String, entrance: String, place: String, story: AdventureStoryPlace
+        ) {
+            let village = story.village?.name ?? place
+            let villageLink = story.village.map { map($0.name, $0.mapId, room: $0.innRoomId) } ?? ""
+            let keyId = UUID(), keyFoundId = UUID(), keySlowId = UUID()
+            let helpId = UUID(), helpedId = UUID(), aloneId = UUID()
+            let ways = [go(text("Look for a key"), to: keyId), go(text("Get help in \(village)"), to: helpId)]
+            add(id, text("\(place): the lock holds"), [
+                text("The lock does not give, and your pick snaps. You need another way in."), entrance,
+                ways.joined(separator: "\n")
+            ])
+
+            add(keyId, text("\(place): the key"), [
+                text("Whoever comes and goes here will have hidden a key nearby. You search along the walls."), entrance,
+                check(.perception, success: keyFoundId, failure: keySlowId)
+            ])
+            add(keyFoundId, text("\(place): the key is found"), [
+                text("Under a flat stone lies the key. The door opens quietly."), entrance, inside
+            ])
+            add(keySlowId, text("\(place): a long search"), [
+                text("You search for a long time before you find the key. Whoever is inside has heard you."), tired, entrance, inside
+            ])
+
+            add(helpId, text("\(place): help"), [
+                text("Back in \(village) you look for somebody who can open that door."), villageLink,
+                check(.persuade, success: helpedId, failure: aloneId)
+            ])
+            add(helpedId, text("\(place): help is given"), [
+                text("The smith lends you a tool that opens the lock without a sound."), entrance, inside
+            ])
+            add(aloneId, text("\(place): on your own"), [
+                text("Nobody wants to help you. You have to break the door."),
                 story.scenes.noticed ?? text("The door groans loudly. Whoever is inside knows you are coming."), entrance, inside
             ])
         }
@@ -398,7 +476,9 @@ enum AdventureGeneratorTree {
             add(foundId, text("\(place): the hidden stash"), [
                 story.scenes.hiddenFound ?? text("Behind a loose stone you find a hidden stash."), table, ways
             ])
-            add(missedId, text("\(place): nothing more"), [story.scenes.hiddenMissed ?? text("You find nothing more."), leave, ways])
+            add(missedId, text("\(place): nothing more"), [
+                story.scenes.hiddenMissed ?? text("You find nothing more."), tired, leave, ways
+            ])
         }
     }
 }

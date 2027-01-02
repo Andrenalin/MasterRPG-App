@@ -22,7 +22,11 @@ enum AdventureGeneratorLanguage {
 
 /// What a room of a Solo Game offers besides its fight: the writer's texts, and plain sentences where the model gave none.
 enum AdventureRoomStoryAssembler {
-    static func actions(for room: AdventureResolvedRoom, written: AdventureRoomStoryResult.Room?, languageCode: String) -> CoMasterRoomActions {
+    /// - Parameter sleepRoll: what is rolled to get past the creatures of a room to sleep in ("Stealth: hard"); `nil` for any
+    ///   other room.
+    static func actions(
+        for room: AdventureResolvedRoom, written: AdventureRoomStoryResult.Room?, languageCode: String, sleepRoll: String? = nil
+    ) -> CoMasterRoomActions {
         var actions = CoMasterRoomActions()
         let things = [room.loot, room.plot].filter { !$0.isEmpty }
         if let text = written?.search {
@@ -39,6 +43,15 @@ enum AdventureRoomStoryAssembler {
                 let names = room.creatures.map(\.name).joined(separator: ", ")
                 actions.listen = AdventureGeneratorLanguage.text("Behind the door you hear something move: \(names).", code: languageCode)
             }
+        }
+        if let sleepRoll, !room.creatures.isEmpty {
+            // Whatever the writer heard moving: they sleep.
+            actions.listen = AdventureGeneratorLanguage.text("Behind the door you hear slow breathing and snoring.", code: languageCode)
+            actions.sleep = CoMasterRoomActions.Gamble(
+                label: sleepRoll,
+                success: AdventureGeneratorLanguage.text("They sleep on. Move quietly and they will not notice you.", code: languageCode),
+                failure: AdventureGeneratorLanguage.text("A board creaks. They wake and reach for their weapons before you are ready.", code: languageCode)
+            )
         }
         if let risk = written?.risk {
             actions.gamble = CoMasterRoomActions.Gamble(label: risk.label, success: risk.success, failure: risk.failure)

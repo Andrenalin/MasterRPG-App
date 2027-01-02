@@ -174,7 +174,7 @@ public struct AdventureRoomStoryWriter: Sendable {
         lines.append("Search: <what the party finds when it searches the room: the loot and the needed item of the room if it has any, else what the room shows>")
         lines.append("Bodies: <what the party finds on the dead creatures of the room, or none when the room has no creatures>")
         lines.append("Listen: <what the party hears at the door before it goes in, a hint of the creatures; or none when the room has no creatures>")
-        lines.append("Risk: <what the party tries, at most 6 words> | <what happens when it works> | <what happens when it fails>")
+        lines.append("Risk: <what the party tries, at most 6 words> | <what happens when it works> | <what it costs the party when it fails: a wound, tiredness, noise or a lost thing>")
         lines.append("Give a Risk to about every second room, and none to the others. A Risk is a locked or stuck door, a sleeping guard, a rotten floor, a trap or a riddle, in this room.")
         return lines.joined(separator: "\n")
     }

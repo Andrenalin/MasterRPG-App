@@ -38,9 +38,12 @@ struct AdventureCreatureLimitTests {
 
         let tree = try #require(root.coMasterTree(for: id))
         let mapIds = tree.allNodes.flatMap(\.mapIds)
-        let pins = mapIds.compactMap { root.mapRoot.itemControllable.itemSync(for: $0) as? MapModel }.flatMap(\.mapPins)
-        #expect(!pins.isEmpty)
-        #expect(pins.count <= settings.creatureLimit)
+        let maps = Set(mapIds).compactMap { root.mapRoot.itemControllable.itemSync(for: $0) as? MapModel }
+        let perRoom = maps.flatMap { map in
+            map.entries.filter(\.isRoom).map { MapDoorRules.livingCreatures(in: $0, pins: map.mapPins).count }
+        }
+        #expect(perRoom.contains { $0 > 0 })
+        #expect(perRoom.allSatisfy { $0 <= settings.creatureLimit })
     }
 }
 #endif
