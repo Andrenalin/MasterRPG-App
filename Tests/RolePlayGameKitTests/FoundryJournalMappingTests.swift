@@ -61,7 +61,7 @@ struct FoundryJournalMappingTests {
         let first = try #require(adventure.entries.first?.content)
         #expect(first.contains("creaks"))
         #expect(!first.contains("<b>"))
-        let photo = try #require(mapped.batch.items.first { $0.module == .photo })
+        let photo = try #require(mapped.batch.items.first { $0.module == .photo && $0.attachment != nil })
         #expect(first.contains(photo.id.uuidString))
         #expect(adventure.entries.last?.content.contains("alert") == false)
     }

@@ -289,6 +289,8 @@ final class FoundryMappingState {
     /// The Character module folders of the compendium packs, by collection and by document.
     var packFolderIds: [String: UUID] = [:]
     var packFolderIdsByDocumentId: [String: UUID] = [:]
+    /// The compendium pack that uses a file, by the file's canonical resource path.
+    var assetPacksByPath: [String: FoundryDocumentCollection] = [:]
     var resourceIds: [ResourceKey: UUID] = [:]
     /// The first resource projected for a key, to tell a repeated call from a path collision.
     var resourceSources: [ResourceKey: FoundryPackageResource] = [:]
@@ -344,6 +346,8 @@ final class FoundryMappingState {
             try Task.checkCancellation()
         }
         try await createPackFolders()
+        // Before the first asset is made: the rule projection already links to pictures.
+        try await indexAssetPacks()
         try await createFolders()
         try await cooperativeCheckpoint()
         if selectedCategories.contains(.rules) {

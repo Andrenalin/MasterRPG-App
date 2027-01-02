@@ -88,19 +88,19 @@ extension FoundryMappingState {
         switch module {
         case .photo:
             let model = PhotoModel.empty(id)
-            configureAsset(model, name: filename, category: .photo)
+            configureAsset(model, name: filename, category: .photo, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .audio:
             let model = AudioModel.empty(id)
-            configureAsset(model, name: filename, category: .music)
+            configureAsset(model, name: filename, category: .music, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .pdf:
             let model = PdfModel.empty(id)
-            configureAsset(model, name: filename, category: .pdf)
+            configureAsset(model, name: filename, category: .pdf, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .space:
             let model = SpaceModel.empty(id)
-            configureAsset(model, name: filename, category: .models)
+            configureAsset(model, name: filename, category: .models, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         default:
             break
@@ -108,12 +108,80 @@ extension FoundryMappingState {
         return id
     }
 
-    func configureAsset<Model: AnyObject & ItemDataAccessible>(_ model: Model, name: String, category: ItemListCategory) {
+    func configureAsset<Model: AnyObject & ItemDataAccessible>(
+        _ model: Model,
+        name: String,
+        category: ItemListCategory,
+        parentId: UUID
+    ) {
         var model = model
         model.name = name
         model.description = "Imported from \(packageName)."
         model.category = category
         model.tags = ["Foundry VTT"]
+        model.parentId = parentId
+    }
+
+    /// The folder of an asset: one for the package in each module, and in it one for the compendium
+    /// pack whose documents use the file. Made when the first file needs it, so no folder is empty.
+    func assetFolderId(module: NetworkModules, path: String) -> UUID {
+        let rootId = stableId("asset#package#\(module.token)")
+        addFolderOnce(id: rootId, module: module, name: packageName, parentId: nil, sourceId: "asset:package:\(module.token)")
+        guard let pack = assetPacksByPath[path] else { return rootId }
+        let packId = stableId("asset#pack#\(module.token)#\(pack.id)")
+        addFolderOnce(id: packId, module: module, name: pack.label, parentId: rootId, sourceId: "asset:pack:\(module.token):\(pack.id)")
+        return packId
+    }
+
+    private func addFolderOnce(id: UUID, module: NetworkModules, name: String, parentId: UUID?, sourceId: String) {
+        guard !emittedItems.contains(DestinationKey(module: module, id: id)) else { return }
+        addFolder(id: id, module: module, name: name, parentId: parentId, sourceId: sourceId)
+    }
+
+    /// Notes for every file which compendium pack uses it first. Only a system or module sorts its
+    /// content by pack, as in `createPackFolders`.
+    func indexAssetPacks() async throws {
+        guard selectedCategories.contains(.assets),
+              package.kind == .system || package.kind == .module else { return }
+        for collection in privacyFilteredPackage.collections {
+            var pendingDocuments = Array(collection.documents.reversed())
+            while let document = pendingDocuments.popLast() {
+                try await cooperativeCheckpoint()
+                pendingDocuments.append(contentsOf: document.embeddedDocuments.reversed())
+                for path in referencedPaths(in: document) {
+                    guard let resource = resource(matching: path) else { continue }
+                    let key = canonicalResourcePath(resource.logicalPath)
+                    if assetPacksByPath[key] == nil {
+                        assetPacksByPath[key] = collection
+                    }
+                }
+            }
+        }
+    }
+
+    /// The strings of a document that can name a file: short values with an extension, and the
+    /// `src` of the pictures and sounds in its texts.
+    private func referencedPaths(in document: FoundryDocument) -> [String] {
+        var paths: [String] = []
+        var pending = [document.rawData]
+        if let imagePath = document.imagePath { paths.append(imagePath) }
+        while let value = pending.popLast() {
+            switch value {
+            case .object(let object):
+                pending.append(contentsOf: object.sorted { $0.key < $1.key }.map(\.value))
+            case .array(let array):
+                pending.append(contentsOf: array)
+            case .string(let string):
+                if string.contains("src=") {
+                    paths.append(contentsOf: string.matches(of: #/src=["']([^"']+)["']/#).map { String($0.output.1) })
+                } else if string.contains("."), string.utf8.count < 1024 {
+                    paths.append(string)
+                }
+            default:
+                break
+            }
+        }
+        return paths
     }
 
     func mediaId(path: String?, module: NetworkModules) -> UUID? {

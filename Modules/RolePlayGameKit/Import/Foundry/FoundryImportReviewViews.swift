@@ -8,7 +8,6 @@ import UniformTypeIdentifiers
 
 struct FoundryPreflightView: View {
     @Bindable var model: FoundryImportModel
-    let prepare: () -> Void
 
     var body: some View {
         List {
@@ -48,27 +47,6 @@ struct FoundryPreflightView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("RuleRPG", bundle: .module)
-            }
-
-            Section {
-                Button {
-                    prepare()
-                } label: {
-                    Label {
-                        Text("Prepare import review", bundle: .module)
-                    } icon: {
-                        Image(systemName: "checklist")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
-                .disabled(!model.canPrepareReview)
-
-                if !model.canPrepareReview {
-                    Text("Choose a source identity above before preparing the review.", bundle: .module)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
         .themedListSurface()
@@ -129,6 +107,10 @@ private struct FoundrySourceIdentitySection: View {
                 }
             } header: {
                 Text("Source identity", bundle: .module)
+            } footer: {
+                if !model.canPrepareReview {
+                    Text("Choose a source identity above before preparing the review.", bundle: .module)
+                }
             }
         }
     }
@@ -252,11 +234,18 @@ struct FoundryExternalImportReviewView: View {
     let mappedImport: FoundryMappedImport
     let session: ExternalImportReviewSession
     let commitError: String?
-    let commit: () -> Void
     @State private var showReplaceAllConfirmation = false
 
     var body: some View {
         List {
+            // On top, next to the Import button that failed.
+            if let commitError {
+                Section {
+                    Label(commitError, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                }
+            }
+
             Section {
                 LabeledContent {
                     Text(mappedImport.batch.items.count, format: .number)
@@ -329,25 +318,6 @@ struct FoundryExternalImportReviewView: View {
                         Label(module.title, systemImage: module.icon)
                     }
                 }
-            }
-
-            if let commitError {
-                Section {
-                    Label(commitError, systemImage: "exclamationmark.triangle")
-                        .foregroundStyle(.red)
-                }
-            }
-
-            Section {
-                Button(action: commit) {
-                    Label {
-                        Text("Import selected items", bundle: .module)
-                    } icon: {
-                        Image(systemName: "square.and.arrow.down")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .frame(maxWidth: .infinity)
             }
         }
         .themedListSurface()

@@ -44,8 +44,8 @@ struct FoundryVTTDomainMapperMediaTests {
                 return data
             }
         )
-        let photoItem = try #require(mapped.batch.items.first { $0.module == .photo })
-        let audioItem = try #require(mapped.batch.items.first { $0.module == .audio })
+        let photoItem = try #require(mapped.batch.items.first { $0.module == .photo && $0.attachment != nil })
+        let audioItem = try #require(mapped.batch.items.first { $0.module == .audio && $0.attachment != nil })
         let photoAttachment = try #require(photoItem.attachment)
         let audioAttachment = try #require(audioItem.attachment)
         let jpegData = try await photoAttachment.load()
@@ -69,7 +69,7 @@ struct FoundryVTTDomainMapperMediaTests {
         #expect(audioAttachment.contentHash == nil)
         #expect(String(data: mpeg4AudioData.dropFirst(4).prefix(4), encoding: .ascii) == "ftyp")
 
-        #expect(mapped.batch.items.filter { $0.module == .photo }.count == 1)
+        #expect(mapped.batch.items.filter { $0.module == .photo && $0.attachment != nil }.count == 1)
         #expect(!mapped.batch.items.contains { $0.name == "token.svg" })
         #expect(mapped.unsupportedResources == [vectorResource])
     }
@@ -95,11 +95,62 @@ struct FoundryVTTDomainMapperMediaTests {
             selectedCategories: [.assets],
             resourceLoader: { _ in sourceData }
         )
-        let photoNames = mapped.batch.items.filter { $0.module == .photo }.map(\.name).sorted()
+        let photos = mapped.batch.items.filter { $0.module == .photo && $0.attachment != nil }
 
         // Then
-        #expect(photoNames == ["Token #1.jpg", "Token #2.jpg", "Who?.jpg"])
-        #expect(mapped.batch.items.filter { $0.module == .photo }.count == 3)
+        #expect(photos.map(\.name).sorted() == ["Token #1.jpg", "Token #2.jpg", "Who?.jpg"])
+        #expect(photos.count == 3)
+    }
+
+    @Test("A system's pictures are filed in a folder for the system and one for the pack that uses them")
+    func filesAssetsInPackageAndPackFolders() async throws {
+        // Given: one picture of an actor, one in a text and one that no document uses
+        let portrait = resource(path: "art/Sentinel%20portrait.png")
+        let embedded = resource(path: "art/hall.png")
+        let unused = resource(path: "art/unused.png")
+        let actor = document(
+            id: "actors/Actor/sentinel",
+            type: .actor,
+            name: "Sentinel",
+            rawData: .object([
+                "img": .string(portrait.logicalPath),
+                "system": .object(["biography": .string("<p><img src=\"\(embedded.logicalPath)\"></p>")]),
+            ])
+        )
+        let package = makePackage(
+            kind: .system,
+            resources: [portrait, embedded, unused],
+            collections: [FoundryDocumentCollection(
+                id: "actors",
+                name: "actors",
+                label: "Monsters",
+                sourcePath: "data/actors",
+                declaredDocumentType: .actor,
+                documents: [actor],
+                folders: []
+            )]
+        )
+
+        // When: pictures only, so the pack folders do not depend on the actors being imported
+        let mapped = try await FoundryVTTDomainMapper().map(
+            package: package,
+            sourceUrl: URL(filePath: "/tmp/foundry-folders-test.zip"),
+            sourceScopeId: UUID(),
+            selectedCategories: [.assets],
+            resourceLoader: { _ in Data() }
+        )
+        let photos = mapped.batch.items.compactMap { $0.model as? PhotoModel }
+        let files = photos.filter { $0.category != .folder }
+        let folders = photos.filter { $0.category == .folder }
+
+        // Then
+        #expect(folders.count == 2)
+        let root = try #require(folders.first { $0.parentId == nil })
+        let pack = try #require(folders.first { $0.parentId == root.id })
+        #expect(pack.name == "Monsters")
+        #expect(files.count == 3)
+        #expect(files.filter { $0.parentId == pack.id }.count == 2)
+        #expect(files.first { $0.name.hasPrefix("unused") }?.parentId == root.id)
     }
 
     @Test("Playlist and ambient audio contexts import WebM and MP4 without unsupported warnings")
@@ -214,11 +265,12 @@ private extension FoundryVTTDomainMapperMediaTests {
     }
 
     func makePackage(
+        kind: FoundryVTTPackageKind = .world,
         resources: [FoundryPackageResource],
         collections: [FoundryDocumentCollection] = []
     ) -> FoundryVTTImportPackage {
         FoundryVTTImportPackage(
-            kind: .world,
+            kind: kind,
             manifestPath: nil,
             manifest: nil,
             collections: collections,

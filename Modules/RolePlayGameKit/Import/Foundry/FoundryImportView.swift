@@ -27,7 +27,7 @@ struct FoundryImportView: View {
                         Text("Inspecting VTT source", bundle: .module)
                     }
                 case .preflight:
-                    FoundryPreflightView(model: model, prepare: startPreparation)
+                    FoundryPreflightView(model: model)
                 case .preparingReview:
                     ProgressView {
                         Text("Preparing import review", bundle: .module)
@@ -38,9 +38,7 @@ struct FoundryImportView: View {
                             mappedImport: mappedImport,
                             session: session,
                             commitError: model.commitError
-                        ) {
-                            startCommit()
-                        }
+                        )
                     }
                 case .committing:
                     FoundryImportCommitProgressView(session: model.reviewSession)
@@ -53,9 +51,7 @@ struct FoundryImportView: View {
                     FoundryImportCompletedView(
                         result: model.result,
                         archiveWarning: model.archiveWarning
-                    ) {
-                        navigator.dismiss()
-                    }
+                    )
                 case .failed(let message):
                     FoundryImportFailureView(message: message) { showFileImporter = true }
                 }
@@ -106,7 +102,31 @@ struct FoundryImportView: View {
             }
 #endif
             .toolbar {
-                if model.loadState != .finalizing {
+                // The step's action stands in the bar: at the end of these long lists it took
+                // scrolling to reach.
+                if model.loadState == .preflight {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(role: .confirm, action: startPreparation) {
+                            Text("Review", bundle: .module)
+                        }
+                        .disabled(!model.canPrepareReview)
+                    }
+                }
+                if model.loadState == .review {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(role: .confirm, action: startCommit) {
+                            Text("Import", bundle: .module)
+                        }
+                    }
+                }
+                if model.loadState == .completed {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(String(localized: "Done", bundle: .module), role: .confirm) {
+                            navigator.dismiss()
+                        }
+                    }
+                }
+                if model.loadState != .finalizing && model.loadState != .completed {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(role: .cancel) {
                             if model.loadState == .committing {
@@ -203,7 +223,6 @@ private struct FoundryImportStartView: View {
 private struct FoundryImportCompletedView: View {
     let result: ExternalImportResult?
     let archiveWarning: String?
-    let done: () -> Void
 
     var body: some View {
         List {
@@ -244,11 +263,6 @@ private struct FoundryImportCompletedView: View {
                 Section {
                     Label(archiveWarning, systemImage: "exclamationmark.triangle")
                 }
-            }
-            Section {
-                Button(String(localized: "Done", bundle: .module), action: done)
-                    .buttonStyle(.borderedProminent)
-                    .frame(maxWidth: .infinity)
             }
         }
         .themedListSurface()
