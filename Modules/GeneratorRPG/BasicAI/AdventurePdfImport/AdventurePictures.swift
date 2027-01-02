@@ -275,6 +275,8 @@ enum AdventurePictureAssignment {
     static let minimumKeysToClaim = 2
     /// A level has at least this many rooms to be claimed so.
     static let minimumRoomsToClaim = 3
+    /// A map with this many times the pixels of every other map of the same pages is the map of their level.
+    static let minimumMapDominance = 3
 
     /// `pictures` where every level whose rooms the labels do not place (`map(shownBy:)` needs `minimumSharedKeys` of them) goes
     /// with the map picture that shows most of its room numbers, when at least `minimumKeysToClaim`. The text near a picture
@@ -304,14 +306,19 @@ enum AdventurePictureAssignment {
             // A level that no picture is put with, and that the numbers do not place: the one map the model found on the pages of
             // its text is its map, when it is the only one ("Hauptdeck" over three pages, its deck plan in the middle).
             if chosen == nil, members.isEmpty {
-                let pages = group.sectionIndices.filter(text.sections.indices.contains).flatMap {
-                    text.sections[$0].firstPage...max(text.sections[$0].firstPage, text.sections[$0].lastPage)
-                }
+                // From its first to its last page: a page that is all map belongs to no section.
+                let sections = group.sectionIndices.filter(text.sections.indices.contains).map { text.sections[$0] }
+                let first = sections.map(\.firstPage).min() ?? 0
+                let pages = first...max(first, sections.map(\.lastPage).max() ?? first)
                 let onItsPages = candidates.filter { position in
                     if case .map(let map) = result[position].use, map >= classification.maps.count { return pages.contains(result[position].page) }
                     return false
                 }
-                if onItsPages.count == 1 { chosen = onItsPages[0] }
+                // The only one, or one far larger than the others (the dungeon beside a sketch of its entrance).
+                let bySize = onItsPages.sorted { result[$0].pixelArea > result[$1].pixelArea }
+                if let largest = bySize.first, bySize.count == 1 || result[largest].pixelArea / minimumMapDominance >= result[bySize[1]].pixelArea {
+                    chosen = largest
+                }
             }
             guard let chosen else { continue }
             for member in members where member != chosen {

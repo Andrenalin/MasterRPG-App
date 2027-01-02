@@ -233,7 +233,8 @@ public enum RulePdfStepDeriver {
             let names = enumeration(in: spread.text).filter { name in
                 !options.contains { RuleBonusRow.isSameWord($0, name) }
             }
-            guard names.count > 1 else { continue }
+            // An example that shares out the points of some of the values is no spread of its own.
+            guard names.count > 1, !facts.spreads.contains(where: { found in names.allSatisfy(found.contains) }) else { continue }
             let maximum = maximum(near: spread.index, in: text) ?? spread.points
             let minimum = minimum(of: names, maximum: maximum, in: book) ?? 0
             facts.spreads.append(names)
@@ -299,11 +300,24 @@ public enum RulePdfStepDeriver {
         for number in near where isFormulaTable(tables[number]) {
             let paragraph = paragraph(naming: tables[number].name, in: chapter) ?? 0
             for row in tables[number].rows {
-                if let expression = expression(of: row.content) { formulas.append((paragraph, row.name, expression)) }
+                // A row without "=" can hold the next formula too, where two stand in one line of the page.
+                let bare = bareFormulas(in: "\(row.name) \(row.content)")
+                if !bare.isEmpty {
+                    formulas += bare.map { (paragraph, $0.name, $0.expression) }
+                } else if let expression = expression(of: row.content) {
+                    formulas.append((paragraph, row.name, expression))
+                }
             }
         }
         if formulas.isEmpty {
             formulas = text.flatMap { item in formulaLines(in: item.text).map { (item.index, $0.name, $0.expression) } }
+        }
+        if formulas.isEmpty {
+            // One such sum in a sentence is an example; a paragraph of them is the list of formulas.
+            formulas = text.flatMap { item in
+                let found = bareFormulas(in: item.text)
+                return found.count < minimumBareFormulas ? [] : found.map { (item.index, $0.name, $0.expression) }
+            }
         }
         for formula in formulas where !facts.formulas.contains(formula.name) {
             facts.formulas.append(formula.name)
@@ -426,6 +440,12 @@ public enum RulePdfStepDeriver {
     // MARK: - The text of a chapter
 
     /// The paragraphs that are rules: examples are left out.
+    /// A rule told as "we" that is no example: it hands out points and names neither values nor another number
+    /// ("We are now free to distribute 8 points among the six traits.").
+    private static func isGeneralRule(_ text: String) -> Bool {
+        text.matches(of: #/\d+/#).count == 1 && text.contains(#/\d+\s+(?:Punkte|Punkten|points)\b/#) && enumeration(in: text).isEmpty
+    }
+
     static func ruleText(_ chapter: RulePdfChapter) -> [(index: Int, text: String, isTitle: Bool)] {
         var result: [(Int, String, Bool)] = []
         var isExample = false
@@ -439,7 +459,7 @@ public enum RulePdfStepDeriver {
                 isExample = false
                 if !paragraph.isTitle { continue }
             }
-            if text.contains(#/\b(?:[Ww]ir|[Uu]nser|[Uu]nsere[rnms]?|[Ww]e|[Oo]ur)\b/#) { continue }
+            if text.contains(#/\b(?:[Ww]ir|[Uu]nser|[Uu]nsere[rnms]?|[Ww]e|[Oo]ur)\b/#), !isGeneralRule(text) { continue }
             result.append((index, text, paragraph.isTitle))
         }
         return result
@@ -478,7 +498,11 @@ public enum RulePdfStepDeriver {
     // MARK: - Tables
 
     static func isFormulaTable(_ table: RulePdfTableContent) -> Bool {
-        table.rows.count > 1 && table.rows.allSatisfy { $0.content.hasPrefix("=") }
+        guard table.rows.count > 1 else { return false }
+        if table.rows.allSatisfy({ $0.content.hasPrefix("=") }) { return true }
+        // Without "=": sums of short value names, most of them of two. "MW+2" alone is a bonus, not a formula.
+        let sums = table.rows.allSatisfy { $0.content.prefixMatch(of: #/\p{Lu}{2,4}(?:\/\d)?\s?[+\-–]\s?(?:\p{Lu}{1,4}\b|\d{1,2})/#) != nil }
+        return sums && table.rows.count { $0.content.prefixMatch(of: #/\p{Lu}{2,4}(?:\/\d)?\s?[+\-–]\s?\p{Lu}{2,4}/#) != nil } * 2 > table.rows.count
     }
 
     /// A short list of options, such as peoples or classes.
@@ -504,7 +528,9 @@ public enum RulePdfStepDeriver {
             }
             return restricted * 2 > rows.count
         }
-        if let largest = described.max(by: { tables[$0].rows.count < tables[$1].rows.count }) { return largest }
+        // Spells say who may take them too: a Table named after talents goes before a larger one.
+        let named = described.filter { tables[$0].name.localizedCaseInsensitiveContains("talent") }
+        if let largest = (named.isEmpty ? described : named).max(by: { tables[$0].rows.count < tables[$1].rows.count }) { return largest }
         return tables.indices.filter { number in
             let name = tables[number].name.lowercased()
             return (name.contains("talent") || name.contains("feat")) && tables[number].rows.count >= 5
@@ -609,6 +635,8 @@ public enum RulePdfStepDeriver {
         var isTalent: Bool
     }
 
+    private static let minimumBareFormulas = 3
+
     private static let numberWords = [
         "einen": 1, "eine": 1, "ein": 1, "zwei": 2, "drei": 3, "vier": 4, "one": 1, "two": 2, "three": 3, "four": 4, "a": 1, "an": 1,
     ]
@@ -617,7 +645,7 @@ public enum RulePdfStepDeriver {
     static func gainsFound(in text: [(index: Int, text: String, isTitle: Bool)]) -> [Gain] {
         var gains: [Gain] = []
         for item in text where item.text.contains(#/(?i)erhält|erhalten|bekommt|verfügt|gain|gets|receive|ได้รับ/#) {
-            let pattern = #/\b(\d{1,2}|einen|eine|ein|zwei|drei|vier|one|two|three|four|a|an)\s+((?:weiteren\s+)?[\p{L}-]*(?:[Pp]unkte?n?|[Pp]oints?))\s*\((\p{Lu}{1,4})\)/#
+            let pattern = #/\b(\d{1,2}|einen|eine|ein|zwei|drei|vier|one|two|three|four|a|an)\s+((?:weiteren\s+|\p{Lu}\p{L}+\s+)?[\p{L}-]*(?:[Pp]unkte?n?|[Pp]oints?))\s*\((\p{Lu}{1,4})\)/#
             for match in item.text.matches(of: pattern) {
                 let number = String(match.1)
                 let word = String(match.2)
@@ -710,15 +738,22 @@ public enum RulePdfStepDeriver {
     }
 
     /// A grid of costs: a heading of points and short value names ("LP-KOSTEN ST HÄ … TP") followed by rows of a class and
-    /// as many numbers.
+    /// as many numbers. A book may head the first column "CLASS" and name the points and the cost in the text above it.
     static func costGrid(in chapter: RulePdfChapter) -> CostGrid? {
         for (index, paragraph) in chapter.paragraphs.enumerated() {
             let tokens = paragraph.text.split(separator: " ").map(String.init)
-            guard tokens.count > 3, let head = tokens.first,
-                  head.localizedCaseInsensitiveContains("kost") || head.localizedCaseInsensitiveContains("cost") else { continue }
+            guard tokens.count > 3, let head = tokens.first else { continue }
             let names = Array(tokens.dropFirst())
             guard names.allSatisfy({ $0.count <= 4 && $0 == $0.uppercased() }) else { continue }
-            let points = head.split(separator: "-").first.map(String.init) ?? head
+            let points: String
+            if head.localizedCaseInsensitiveContains("kost") || head.localizedCaseInsensitiveContains("cost") {
+                points = head.split(separator: "-").first.map(String.init) ?? head
+            } else if let named = pointsBought(above: index, in: chapter), head.caseInsensitiveCompare("class") == .orderedSame
+                        || head.caseInsensitiveCompare("klasse") == .orderedSame {
+                points = named
+            } else {
+                continue
+            }
             let body = chapter.paragraphs[(index + 1)...].prefix(3).map(\.text).joined(separator: " ")
                 .replacing("\n", with: " ")
             var rows: [(label: String, costs: [Int])] = []
@@ -731,7 +766,22 @@ public enum RulePdfStepDeriver {
         return nil
     }
 
+    /// The short name of the points ("PP") when the paragraphs above `index` say what they cost.
+    private static func pointsBought(above index: Int, in chapter: RulePdfChapter) -> String? {
+        let above = chapter.paragraphs[max(0, index - 3)..<index].map(\.text).joined(separator: " ")
+        guard above.localizedCaseInsensitiveContains("cost") || above.localizedCaseInsensitiveContains("kost"),
+              let match = above.firstMatch(of: #/(?:[Pp]oints?|[Pp]unkte?n?)\s*\((\p{Lu}{1,4})\)/#) else { return nil }
+        return String(match.1)
+    }
+
     // MARK: - Formulas
+
+    /// "Hit Points BOD+CO+10": formulas of short value names written without a "=", one after the other.
+    static func bareFormulas(in text: String) -> [(name: String, expression: String)] {
+        text.matches(of: #/((?:\p{Lu}\p{Ll}+ ){1,3})(\p{Lu}{2,4}(?:\/\d)?(?:\s?[+\-–]\s?(?:\p{Lu}{1,4}|\d{1,2}))+)/#).compactMap { match in
+            expression(of: String(match.2)).map { (String(match.1).trimmingCharacters(in: .whitespaces), $0) }
+        }
+    }
 
     /// The calculation at the start of `text` ("= KÖR + HÄ + 10"): names, numbers and signs, until words go on.
     static func expression(of text: String) -> String? {

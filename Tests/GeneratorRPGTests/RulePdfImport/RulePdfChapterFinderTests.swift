@@ -72,6 +72,18 @@ struct RulePdfChapterFinderTests {
         #expect(chapters.first?.paragraphs.map(\.text) == ["Character Creation", "Pick a race."])
     }
 
+    @Test("A chapter whose title heads its pages lasts as long as that head, past headings as large as the title")
+    func runningHead() {
+        let small = text([
+            (13, true, "Character Creation"), (13, true, "1. Choosing Race"), (13, false, "Pick a race."),
+            (14, true, "Character Creation"), (14, true, "2. Choosing Class"), (14, false, "Pick a class."),
+            (15, true, "Combat"), (15, false, "Roll to hit."),
+        ])
+        let chapter = RulePdfChapterFinder.chapters(outline: [], text: small).first
+        #expect(chapter?.lastPage == 14)
+        #expect(chapter?.paragraphs.map(\.text).contains("Pick a class.") == true)
+    }
+
     @Test("A heading with nothing under it, as in the contents, is not the chapter")
     func contentsLine() {
         let small = text([

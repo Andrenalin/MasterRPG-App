@@ -220,7 +220,9 @@ enum AdventureTextAssembler {
         let items = page.lines.indices.map { AdventureReadingOrder.Item(id: $0, rect: page.lines[$0].bounds) }
             + allPictures.indices.filter { allPictures[$0].maxY > footer }
             .map { AdventureReadingOrder.Item(id: pictureStart + $0, rect: allPictures[$0], isPicture: true) }
-        let parts = AdventureReadingOrder.parts(of: items, lineHeight: lineHeight)
+        let parts = page.readsByBoxes
+            ? AdventureReadingOrder.parts(of: items, boxes: page.boxes, lineHeight: lineHeight)
+            : AdventureReadingOrder.parts(of: items, lineHeight: lineHeight)
         let leading = leadings(of: parts, lines: page.lines).upperMedian ?? 1.25
 
         for part in parts {

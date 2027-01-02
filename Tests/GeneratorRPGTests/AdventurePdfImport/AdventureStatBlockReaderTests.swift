@@ -161,6 +161,16 @@ struct AdventureStatBlockReaderTests {
         #expect(AdventureStatBlockReader.creatureName(from: title) == nil)
     }
 
+    @Test("An English stat block is read by its short names")
+    func english() throws {
+        let result = try entries("BOD: 8 MOB: 6 MND: 2 ST: 4 CO: 3 AG: 1 DX: 0\n\nHP: 21 DEF: 12 XP: 45 Size: no").entries
+        let byName = Dictionary(uniqueKeysWithValues: result.map { ($0.name, $0.value) })
+        #expect(byName["BOD"] == "8")
+        #expect(byName["MND"] == "2")
+        #expect(byName["XP"] == "45")
+        #expect(byName["Size"] == "no")
+    }
+
     @Test("The stat blocks of a classified text are Characters named after their section")
     func charactersInText() throws {
         let sections = [

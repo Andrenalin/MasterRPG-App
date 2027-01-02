@@ -57,6 +57,13 @@ public enum CharacterSheetGeometryReader {
             try Task.checkCancellation()
             guard let page = document.page(at: index) else { continue }
             let widgets = widgetPieces(of: page)
+            // A form printed as one picture: its labels are read from the picture.
+            if widgets.count < minimumFormFields, let printed = try await CharacterSheetPictureForm.pairs(of: page, number: index + 1, knownLabels: known) {
+                textLayerPages += 1
+                pieceCount += printed.count
+                append(printed, to: &pairs, seen: &seenLabels)
+                continue
+            }
             // A sheet set as ruled tables is read cell by cell.
             if widgets.count < minimumFormFields, let grid = gridPairs(of: page, number: index + 1) {
                 textLayerPages += 1

@@ -29,6 +29,20 @@ struct AdventureReadingOrderTests {
         #expect(ids(parts) == [[0, 1, 2], [100, 101, 102], [200, 201, 202]])
     }
 
+    @Test("Boxes side by side are read one after the other, though their titles stand in one row")
+    func boxes() {
+        let titles = [
+            Item(id: 0, rect: CGRect(x: 60, y: 700, width: 60, height: 14)),
+            Item(id: 100, rect: CGRect(x: 260, y: 700, width: 60, height: 14)),
+        ]
+        let items = titles + column(id: 1, x: 60, width: 120, top: 660, count: 3) + column(id: 101, x: 260, width: 120, top: 660, count: 3)
+        let boxes = [CGRect(x: 50, y: 600, width: 150, height: 130), CGRect(x: 250, y: 600, width: 150, height: 130)]
+
+        let parts = AdventureReadingOrder.parts(of: items, boxes: boxes, lineHeight: 11)
+
+        #expect(parts.flatMap { $0.map(\.id) } == [0, 1, 2, 3, 100, 101, 102, 103])
+    }
+
     @Test("A title band above two columns comes first")
     func titleBand() {
         let band = Item(id: 900, rect: CGRect(x: 50, y: 740, width: 500, height: 40), isPicture: true)

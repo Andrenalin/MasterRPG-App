@@ -44,7 +44,11 @@ struct AdventureLevelMapTests {
         ("FÜNFTER STOCK - OBSERVATORIUM", 5),
         ("5. Stock", 5),
         ("Ebene 2", 2),
-        ("Keller", -1)
+        ("Keller", -1),
+        ("Das 1. Kellergeschoss", -1),
+        ("Das 3. Kellergeschoss", -3),
+        ("Zweites Untergeschoss", -1),
+        ("2. Untergeschoss", -2)
     ])
     func numbers(title: String, number: Int) {
         #expect(AdventureLevelName.number(of: title) == number)

@@ -56,12 +56,12 @@ enum AdventureLevelName {
         let head = title.components(separatedBy: CharacterSet(charactersIn: "–-—")).first ?? title
         let words = AdventureStatBlockRules.fold(head).split { !$0.isLetter && !$0.isNumber }.map(String.init)
         if words.contains(where: { $0.hasPrefix("erdgeschoss") || $0 == "parterre" || $0 == "ground" }) { return 0 }
-        if words.contains(where: { $0.hasPrefix("keller") || $0.hasPrefix("untergeschoss") || $0 == "basement" || $0 == "cellar" }) { return -1 }
-        for word in words {
-            if let ordinal = ordinals[word] { return ordinal }
-            if let digits = Int(word) { return digits }
+        let counted = words.lazy.compactMap { ordinals[$0] ?? Int($0) }.first
+        // "2. Kellergeschoss" is two floors down, a cellar without a number one.
+        if words.contains(where: { $0.hasPrefix("keller") || $0.hasPrefix("untergeschoss") || $0 == "basement" || $0 == "cellar" }) {
+            return -(counted ?? 1)
         }
-        return nil
+        return counted
     }
 
     /// Whether `title` names the level `level` ("Hauptdeck - Brücke" names "Hauptdeck").

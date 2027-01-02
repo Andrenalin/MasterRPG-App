@@ -94,6 +94,9 @@ enum CharacterSheetVocabulary {
             make(.armor, .german, ["Rüstung"]),
             make(.equipment, .german, ["Beute", "Trophäe"]),
             make(.equipment, .english, ["Loot", "Treasure"]),
+            make(.profile, .english, ["XP", "Size"]),
+            make(.attributes, .english, ["BOD", "MOB", "MND", "CO", "DX", "AG"]),
+            make(.battle, .english, ["HP", "DEF", "MAT", "RAT"]),
         ].flatMap { $0 }
         return Dictionary(entries, uniquingKeysWith: { first, _ in first }).mapValues { (kind: $0.0, language: $0.1) }
     }()

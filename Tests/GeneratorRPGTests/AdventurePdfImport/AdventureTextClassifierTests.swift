@@ -273,6 +273,56 @@ struct AdventureTextClassifierTests {
 
     // MARK: - Maps
 
+    @Test("Rooms whose numbering the columns split are one map, listed by number")
+    func interleavedRooms() {
+        let adventure = text(
+            ["7. Kammer", "8. Garten", "9. Turm", "Die Höhlen", "1. Halle", "2. Gruft", "3. Rüstkammer", "4. Vorhalle", "10. Schatzkammer"]
+                .map { ($0, ["Text"]) }
+        )
+        let groups = AdventureMapRules.groups(in: adventure.sections)
+        #expect(groups.map(\.sectionIndices) == [[0, 1, 2, 4, 5, 6, 7, 8]])
+        #expect(groups.first?.isInterleaved == true)
+        let rooms = groups.first.map { AdventureMapReader.rooms(of: $0, in: adventure).rooms.map(\.name) }
+        #expect(rooms == ["1. Halle", "2. Gruft", "3. Rüstkammer", "4. Vorhalle", "7. Kammer", "8. Garten", "9. Turm", "10. Schatzkammer"])
+    }
+
+    @Test("A first room read behind the others belongs to their map, a second numbering does not")
+    func splitOffRoom() {
+        let titles = ["2. Lager", "3. Aufzug", "4. Quartier", "1. Eingang"]
+        #expect(AdventureMapRules.groups(in: text(titles.map { ($0, ["Text"]) }).sections).map(\.sectionIndices) == [[0, 1, 2, 3]])
+
+        let twice = ["1. Halle", "2. Gruft", "3. Turm", "1. Tor", "2. Hof", "3. Saal"]
+        #expect(AdventureMapRules.groups(in: text(twice.map { ($0, ["Text"]) }).sections).map(\.sectionIndices) == [[0, 1, 2], [3, 4, 5]])
+    }
+
+    @Test("A level label of the map read as a heading between two rooms does not split their key")
+    func mapLabelAsHeading() {
+        let adventure = text(["1. Eingang", "2. Brunnen", "3. Kammer", "Level 1", "4. Labor", "5. Bibliothek"].map { ($0, ["Text \($0)"]) })
+        let groups = AdventureMapRules.groups(in: adventure.sections)
+        #expect(groups.map(\.sectionIndices) == [[0, 1, 2, 3, 4, 5]])
+        let rooms = groups.first.map { AdventureMapReader.rooms(of: $0, in: adventure).rooms }
+        #expect(rooms?.map(\.name) == ["1. Eingang", "2. Brunnen", "3. Kammer", "4. Labor", "5. Bibliothek"])
+        #expect(rooms?[2].content == "Text 3. Kammer\n\nText Level 1")
+    }
+
+    @Test("The scale and the arrows of a map are no rooms", arguments: ["1 Feld = 1 Meter", "9 runter zu Level 2"])
+    func mapCaptions(title: String) {
+        #expect(AdventureMapRules.role(of: title) != .room(prefix: "", number: 1))
+        #expect(AdventureMapRules.role(of: title) != .room(prefix: "", number: 9))
+    }
+
+    @Test("A room's name may begin with a small word")
+    func roomNamedInSmallLetters() {
+        #expect(AdventureMapRules.role(of: "6 verwüstetes Gästezimmer") == .room(prefix: "", number: 6))
+    }
+
+    @Test("A sum of money among the rooms is no room")
+    func moneyIsNoRoom() {
+        let titles = ["9. Supply Room", "200 Gold", "10. Chamber", "11. Treasury"]
+        let groups = AdventureMapRules.groups(in: text(titles.map { ($0, ["Text"]) }).sections)
+        #expect(groups.map(\.sectionIndices) == [[0, 2, 3]])
+    }
+
     @Test("Titles of levels and rooms are told apart")
     func roles() {
         #expect(AdventureMapRules.role(of: "ERDGESCHOSS") == .level)

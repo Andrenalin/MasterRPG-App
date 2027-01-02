@@ -26,7 +26,9 @@ enum AdventureStatBlockRules {
     static let abbreviations: Set<String> = [
         "kor", "st", "ha", "agi", "be", "ge", "gei", "ve", "au", "gh", "gk", "ep", "lp", "mp", "tw", "wb", "pa", "kw", "zw", "ga", "sw", "ww",
         "mu", "kl", "in", "ch", "ff", "ko", "kk", "lep", "asp", "ke", "mr", "at", "ini", "rs", "gs",
-        "str", "dex", "con", "int", "wis", "cha", "ac", "hp", "cr", "hd", "bab", "rk", "tp", "sg", "ab"
+        "str", "dex", "con", "int", "wis", "cha", "ac", "hp", "cr", "hd", "bab", "rk", "tp", "sg", "ab",
+        // The English Dungeonslayers: attributes, traits, combat values and experience.
+        "bod", "mob", "mnd", "co", "dx", "ag", "def", "mat", "rat", "xp"
     ]
 
     /// Words that name a value and stand before a colon.
@@ -34,13 +36,13 @@ enum AdventureStatBlockRules {
         "beute", "trophae", "erfahrungspunkte", "rustungsklasse", "trefferpunkte", "lebenspunkte", "initiative",
         "bewegung", "geschwindigkeit", "fertigkeiten", "talente", "zauber", "sprachen", "sinne", "angriff",
         "verteidigung", "rettungswurfe", "immunitaten", "resistenzen", "schwachen", "herausforderungsgrad",
-        "speed", "skills", "feats", "languages", "senses", "challenge", "attacks", "defense", "saves", "loot", "treasure",
+        "speed", "skills", "feats", "languages", "senses", "challenge", "attacks", "defense", "saves", "loot", "treasure", "size",
         // The values of the icons (`AdventureStatIcons`).
         "lebenskraft", "abwehr", "laufen", "schlagen", "schiessen"
     ]
 
     /// Words of `colonWords` that have one value, like the abbreviations: what follows it is not part of it.
-    static let singleValueWords: Set<String> = ["lebenskraft", "abwehr", "laufen", "schlagen", "schiessen"]
+    static let singleValueWords: Set<String> = ["lebenskraft", "abwehr", "laufen", "schlagen", "schiessen", "size"]
 
     /// Words that name a value and may stand without a colon (a table header: "Bewaffnung Panzerung").
     static let bareWords: Set<String> = ["bewaffnung", "panzerung", "ruestung"]
@@ -107,10 +109,11 @@ enum AdventureStatBlockRules {
         var labels: Set<String>
     }
 
-    /// The line that ends a stat block of Dungeonslayers: hit dice, size and experience points ("GH: 5 GK: kl EP: 93"). What
-    /// follows it besides abilities (a box next to the stat block, text of the room) is no part of it.
+    /// The line that ends a stat block of Dungeonslayers: hit dice, size and experience points ("GH: 5 GK: kl EP: 93", in
+    /// English "FF: 3 Size: S XP: 60"). What follows it besides abilities (a box next to the stat block, text of the room) is
+    /// no part of it.
     static func closesStatBlock(_ labels: Set<String>) -> Bool {
-        labels.isSuperset(of: ["gh", "ep"])
+        labels.isSuperset(of: ["gh", "ep"]) || labels.isSuperset(of: ["ff", "xp"])
     }
 
     /// The runs of stat lines that have enough labels.

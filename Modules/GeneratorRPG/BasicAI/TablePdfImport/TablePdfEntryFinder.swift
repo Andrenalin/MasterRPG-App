@@ -167,7 +167,7 @@ enum TablePdfEntryFinder {
             switch fragment.role {
             case .heading:
                 if var last = sections.last, last.kind.isHeading, last.lines.isEmpty, last.rest.isEmpty,
-                   last.part == fragment.part, abs(last.size - line.size) < 0.6, last.minY - line.rect.maxY < line.size * 1.6 {
+                   last.part == fragment.part, abs(last.size - line.size) < 0.6, last.minY - line.rect.maxY < line.size * maximumHeadingGap {
                     last.name += " " + line.text
                     last.minY = line.rect.minY
                     last.marks += fragment.marks
@@ -270,7 +270,24 @@ enum TablePdfEntryFinder {
         let pairs = zip(names, names.dropFirst())
         let ascending = pairs.filter { $0.localizedStandardCompare($1) != .orderedDescending }.count
         if ascending * 100 >= max(1, names.count - 1) * ascendingShare { return true }
-        return names.filter { $0.hasSuffix(":") }.count * 10 >= names.count * 7
+        if names.filter({ $0.hasSuffix(":") }).count * 10 >= names.count * 7 { return true }
+        return sharesNotation(entries.map { text(of: $0) })
+    }
+
+    /// Most texts repeat one bracketed notation ("[Set]", "(III/1LP)"): entries of one kind, in whatever order the book
+    /// has them (the talents of each culture, grouped by people).
+    static func sharesNotation(_ texts: [String]) -> Bool {
+        var textsWith: [String: Int] = [:]
+        for text in texts {
+            var counts: [String: Int] = [:]
+            for match in text.matches(of: #/[\(\[][^\(\)\[\]]{1,14}[\)\]]/#) {
+                // The numbers, Arabic or Roman, are what differs from item to item.
+                let notation = String(match.output).replacing(#/\d+|\b[IVX]+\b/#, with: "#")
+                counts[notation, default: 0] += 1
+            }
+            for (notation, count) in counts where count >= 2 { textsWith[notation, default: 0] += 1 }
+        }
+        return textsWith.values.contains { $0 * 10 >= texts.count * 7 }
     }
 
     /// The second run starts where the first stopped: with the same letter or a later one.
@@ -335,6 +352,9 @@ enum TablePdfEntryFinder {
     private static let labelCount = 4
     /// A title names the entries on the pages after it, this many at most.
     private static let maximumTitleDistance = 3
+    /// The lines of one heading that wraps stand closer than this many sizes of its type; a title and the name of the
+    /// first entry below it stand apart.
+    private static let maximumHeadingGap: CGFloat = 0.5
     /// A catalogue has this percentage of its names in ascending order.
     private static let ascendingShare = 85
     /// A run goes on a run of its kind at most this many runs back.

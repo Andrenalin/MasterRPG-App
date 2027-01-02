@@ -44,6 +44,8 @@ enum TablePdfGridFinder {
     static let minimumRowsWithDie = 2
     /// Consecutive rolls are at most this many line heights apart.
     static let maximumRowGap: CGFloat = 12
+    /// A gap this many times the usual pitch of a column's rows, with rolls skipped, ends the column.
+    static let maximumPitchJump: CGFloat = 4
     /// A line after the last roll belongs to its row when it is this close, in line pitches.
     static let tailGap: CGFloat = 1.5
     /// A roll column is one when this share of the rolls has text to the right.
@@ -85,7 +87,9 @@ enum TablePdfGridFinder {
         guard candidates.count >= minimumRowsWithDie else { return [] }
         // Only a column that has a die over it or enough rolls is a table; the others (numbers of the text that happen
         // to line up) must not limit the width of the real tables.
-        let columns = rollRuns(from: candidates).compactMap { column(of: $0, words: words) }.filter { column in
+        var runs = rollRuns(from: candidates).map(withoutLargeNumbers)
+        if page.isRecognized { runs = runs.map { withFirstRoll($0, words: words) } }
+        let columns = runs.compactMap { column(of: $0, words: words) }.filter { column in
             column.keys.count >= minimumRows
                 || header(above: column, words: words, keyRects: Set(column.keys.map(\.word.rect)), rightLimit: .greatestFiniteMagnitude, pitch: column.pitch).die != nil
         }
@@ -95,6 +99,42 @@ enum TablePdfGridFinder {
             if let draft = draft(of: column, words: words, otherColumns: others, page: page) { drafts.append(draft) }
         }
         return drafts.sorted { ($0.bounds.maxY, -$0.bounds.minX) > ($1.bounds.maxY, -$1.bounds.minX) }
+    }
+
+    /// The roll "18+" one row below `last`, the rest of the die: a picture's reading often gives its plus as "÷".
+    static func openRoll(below last: Key, words: [TablePdfWord], pitch: CGFloat, upTo dieMaximum: Int) -> Key? {
+        let from = last.range.upperBound + 1
+        guard from <= dieMaximum, let word = words.first(where: { word in
+            abs(word.midY - (last.word.midY - pitch)) <= pitch * 0.4 && abs(word.rect.midX - last.word.rect.midX) <= last.word.rect.height * 2
+                && (word.text == "\(from)+" || word.text == "\(from)÷")
+        }) else { return nil }
+        return Key(range: from...dieMaximum, word: word)
+    }
+
+    /// `run` without numbers far higher than the others: the page number below a table, or the number of a large
+    /// heading above it, counts on like a roll.
+    static func withoutLargeNumbers(_ run: [Key]) -> [Key] {
+        let heights = run.map(\.word.rect.height).sorted()
+        guard !heights.isEmpty else { return run }
+        return run.filter { $0.word.rect.height <= heights[heights.count / 2] * 2 }
+    }
+
+    /// `run` with the roll 1 added when it starts at 2 and a row of text stands one step above it with nothing in the
+    /// column: the reading of a picture drops a lone "1", and the row above it would then hide the die over the column.
+    static func withFirstRoll(_ run: [Key], words: [TablePdfWord]) -> [Key] {
+        guard run.count >= minimumRows, let first = run.first, first.range.lowerBound == 2 else { return run }
+        let pitch = first.word.midY - run[1].word.midY
+        let height = first.word.rect.height
+        guard pitch > height * 0.5 else { return run }
+        let row = words.filter { abs($0.midY - first.word.midY - pitch) <= height * 0.7 }
+        let column = first.word.rect.insetBy(dx: -height, dy: 0)
+        let isEmpty = !row.contains { $0.rect.maxX > column.minX && $0.rect.minX < column.maxX }
+        let hasText = row.contains { $0.rect.minX >= column.maxX && $0.rect.minX < column.maxX + pitch * 4 }
+        guard isEmpty, hasText else { return run }
+        var word = first.word
+        word.text = "1"
+        word.rect = word.rect.offsetBy(dx: 0, dy: pitch)
+        return [Key(range: 1...1, word: word)] + run
     }
 
     // MARK: - Columns of rolls
@@ -131,9 +171,16 @@ enum TablePdfGridFinder {
         let keys = cluster.sorted { $0.word.midY > $1.word.midY }
         var runs: [[Key]] = []
         var run: [Key] = []
+        // Rolls are skipped across a gap far wider than the rows so far: the numbers of the table below, not of this one.
+        func isAnotherTable(_ key: Key, after last: Key) -> Bool {
+            guard run.count >= minimumRows, key.range.lowerBound > last.range.upperBound + 1 else { return false }
+            let pitches = zip(run, run.dropFirst()).map { $0.word.midY - $1.word.midY }.sorted()
+            return last.word.midY - key.word.midY > pitches[pitches.count / 2] * maximumPitchJump
+        }
         func fits(_ key: Key, after last: Key) -> Bool {
             key.range.lowerBound > last.range.upperBound
                 && last.word.midY - key.word.midY <= maximumRowGap * max(last.word.rect.height, key.word.rect.height)
+                && !isAnotherTable(key, after: last)
         }
         var index = 0
         while index < keys.count {
@@ -209,12 +256,20 @@ enum TablePdfGridFinder {
 
         let head = header(above: column, words: words, keyRects: keyRects, rightLimit: rightLimit, pitch: pitch)
         guard keys.count >= minimumRows || head.die != nil else { return nil }
+        let dieMaximum = head.die.flatMap(TablePdfValidator.parse(die:)).map { $0.count * $0.sides }
+        if page.isRecognized, let last = keys.last, let dieMaximum, let open = openRoll(below: last, words: words, pitch: pitch, upTo: dieMaximum) {
+            keys.append(open)
+        }
 
+        // Sizes read from a picture are only as exact as the height of each line.
+        let displayRatio: CGFloat = page.isRecognized ? 1.6 : 1.25
+        // Word boxes read from a picture reach a little into the column beside them.
+        let textStart = column.maxX - (page.isRecognized ? keyHeight * 0.5 : 0.5)
         let content = words.filter { word in
             !keyRects.contains(word.rect) && !head.used.contains(word.rect)
-                && word.rect.minX >= column.maxX - 0.5 && word.rect.maxX <= rightLimit
+                && word.rect.minX >= textStart && word.rect.maxX <= rightLimit
                 // Display type (a title) is no row.
-                && (word.size == 0 || word.size <= bodySize * 1.25 || bodySize == 0)
+                && (word.size == 0 || word.size <= bodySize * displayRatio || bodySize == 0)
         }
         // Lines of the content below the head of the first row, top to bottom.
         let firstKeyY = keys.first?.word.midY ?? 0
@@ -231,13 +286,13 @@ enum TablePdfGridFinder {
         for line in lines {
             if line.midY < lastKeyY - keyHeight * 0.7 {
                 // After the last roll: continues the last row while it stays close and starts in the content area.
-                guard let previous = rowLines.last, previous.midY - line.midY <= linePitch * tailGap, startsInContent(line, column: column, words: words, rightLimit: rightLimit) else { break }
+                guard let previous = rowLines.last, previous.midY - line.midY <= linePitch * tailGap, startsInContent(line, column: column, textStart: textStart, words: words, rightLimit: rightLimit) else { break }
             }
             rowLines.append(line)
         }
         guard !rowLines.isEmpty else { return nil }
 
-        keys = repaired(keys, lines: rowLines, pitch: pitch, dieMaximum: head.die.flatMap(TablePdfValidator.parse(die:)).map { $0.count * $0.sides })
+        keys = repaired(keys, lines: rowLines, pitch: pitch, dieMaximum: dieMaximum)
         let rows = assign(rowLines, to: keys)
         let wrapWidth = rowLines.map { $0.rect.width }.max() ?? 0
         let tableRows = zip(keys, rows).map { key, lines in
@@ -314,11 +369,11 @@ enum TablePdfGridFinder {
 
     /// A line after the last roll belongs to the table only when it starts in the area of the
     /// results: a note under the table ("*: zerbricht nicht") starts at the table's edge.
-    private static func startsInContent(_ line: Line, column: Column, words: [TablePdfWord], rightLimit: CGFloat) -> Bool {
+    private static func startsInContent(_ line: Line, column: Column, textStart: CGFloat, words: [TablePdfWord], rightLimit: CGFloat) -> Bool {
         let height = line.height
         let onLine = words.filter { abs($0.midY - line.midY) <= height * 0.5 && $0.rect.maxX <= rightLimit && $0.rect.minX >= column.minX - 12 }
         let first = onLine.map(\.rect.minX).min() ?? line.minX
-        return first >= column.maxX - 0.5
+        return first >= textStart
     }
 
     /// The lines of `words`: words on one row, left to right, rows top to bottom.

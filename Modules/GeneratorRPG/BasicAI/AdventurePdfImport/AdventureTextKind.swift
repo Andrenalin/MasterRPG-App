@@ -45,6 +45,8 @@ public struct AdventureMapGroup: Sendable, Equatable {
     /// Text of the level that stands in a section of another kind: the reading order put the stat block of a creature between
     /// the columns of the level, and the text that goes on after it is a paragraph of the creature's section.
     public internal(set) var extra: [AdventureMapExtraText] = []
+    /// The reading order split the numbering of the rooms (columns of a one-page dungeon): they are listed by number.
+    public internal(set) var isInterleaved = false
 }
 
 /// A paragraph that continues the text of a level but stands in the section of a creature behind it.

@@ -198,6 +198,45 @@ struct RulePdfStepDeriverTests {
         ])
     }
 
+    // MARK: - Books without "=" and with "CLASS" grids
+
+    private func chapter(_ paragraphs: [String]) -> RulePdfChapter {
+        RulePdfChapter(kind: .levelUp, title: "Experience", paragraphs: paragraphs.map { Book.text($0) })
+    }
+
+    @Test("Formulas written without a \"=\" are read one after the other")
+    func bareFormulas() {
+        let found = RulePdfStepDeriver.bareFormulas(in: "Hit Points BOD+CO+10 Movement Rate MOB/2+1 Spellcasting MND+AU-AV")
+        #expect(found.map(\.name) == ["Hit Points", "Movement Rate", "Spellcasting"])
+        #expect(found.map(\.expression) == ["BOD + CO + 10", "MOB/2 + 1", "MND + AU - AV"])
+    }
+
+    @Test("A bonus on one value is no formula Table, sums of values are")
+    func formulaTables() {
+        let sums = Book.table("Combat", page: 15, [("Hit Points", "BOD+CO+10"), ("Defense", "BOD+CO+AV"), ("Move", "MOB/2+1")])
+        let bonuses = Book.table("Priority", page: 62, [("Priority 2", "MW+2"), ("Priority 1", "MW+3")])
+        #expect(RulePdfStepDeriver.isFormulaTable(sums))
+        #expect(!RulePdfStepDeriver.isFormulaTable(bonuses))
+    }
+
+    @Test("A cost grid headed CLASS takes its points from the text above it")
+    func classGrid() {
+        let grid = RulePdfStepDeriver.costGrid(in: chapter([
+            "2 Progress Points (PP) are gained; the cost of each depends on the class.",
+            "CLASS ST CO TP", "Fighter 2 2 3", "Scout 3 3 3",
+        ]))
+        #expect(grid?.points == "PP")
+        #expect(grid?.rows.map(\.label) == ["Fighter", "Scout"])
+        #expect(RulePdfStepDeriver.costGrid(in: chapter(["CLASS ST CO TP", "Fighter 2 2 3"])) == nil)
+    }
+
+    @Test("Points of two words are a gain")
+    func progressPoints() {
+        let gains = RulePdfStepDeriver.gainsFound(in: [(0, "A character receives two Progress Points (PP) and 1 Talent Point (TP).", false)])
+        #expect(gains.map(\.name) == ["PP", "TP"])
+        #expect(gains.map(\.amount) == [2, 1])
+    }
+
     // MARK: - From the book to a Character
 
     /// The Rules the import saves and the Tables they link, as the generator reads them.

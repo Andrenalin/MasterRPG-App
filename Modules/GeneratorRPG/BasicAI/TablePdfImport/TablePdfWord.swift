@@ -27,6 +27,26 @@ struct TablePdfPageWords: Sendable, Equatable {
     var shapes: [CGRect] = []
     /// The numbers that stand in circles beside headings; they are no words of the text.
     var marks: [TablePdfMark] = []
+    /// The words were recognized from the picture of a scanned page, which can miss some.
+    var isRecognized = false
+
+    /// A landscape page with an empty gutter in its middle shows two pages of a book side by side: their tables stand on
+    /// the same lines and are read apart. Any other page is one half, itself. The places stay those of the whole page.
+    func spreadHalves() -> [TablePdfPageWords] {
+        guard size.width > size.height * 1.2 else { return [self] }
+        let steps = stride(from: 0, through: size.width * 0.05, by: 2).flatMap { [size.width / 2 - $0, size.width / 2 + $0] }
+        // Wide, as the inner margins of two pages are: the gap between two columns of a table is no gutter.
+        let clearance = size.width * 0.015
+        guard let gutter = steps.first(where: { x in !words.contains { $0.rect.minX < x + clearance && $0.rect.maxX > x - clearance } }),
+              words.contains(where: { $0.midX < gutter }), words.contains(where: { $0.midX > gutter }) else { return [self] }
+        return [true, false].map { isLeft in
+            var half = self
+            half.words = words.filter { ($0.midX < gutter) == isLeft }
+            half.shapes = shapes.filter { ($0.midX < gutter) == isLeft }
+            half.marks = marks.filter { ($0.rect.midX < gutter) == isLeft }
+            return half
+        }
+    }
 }
 
 extension TablePdfWord {
@@ -98,11 +118,15 @@ enum TablePdfWordReader {
     /// covers the line it stands in, or stands high as a title. A box far wider than its characters keeps its left
     /// edge and gets the width of its characters; a box far taller than its type is left out.
     static func words(of page: PDFPage, number: Int) -> TablePdfPageWords {
+        words(of: page, number: number, from: PdfLayerReader.words(of: page).words)
+    }
+
+    /// The words of `page` from `read`: the words of its text layer, or of a scanned page (`PdfScannedPage`).
+    static func words(of page: PDFPage, number: Int, from read: [PdfLayerWord]) -> TablePdfPageWords {
         let size = PdfPageImage.bounds(of: page).size
         var words: [TablePdfWord] = []
         var marks: [TablePdfMark] = []
-        // The words of the text layer (`PdfLayerReader`).
-        for word in PdfLayerReader.words(of: page).words {
+        for word in read {
             var rect = word.rect
             if word.fontSize > 0 {
                 if rect.height > word.fontSize * maximumHeightFactor {
@@ -113,10 +137,26 @@ enum TablePdfWordReader {
                 let plausible = CGFloat(word.text.count) * word.fontSize * maximumCharacterWidthFactor + word.fontSize
                 if rect.width > plausible { rect.size.width = CGFloat(word.text.count) * word.fontSize * typicalCharacterWidthFactor }
             }
-            words.append(TablePdfWord(text: word.text, rect: rect, size: word.fontSize, isBold: word.isBold))
+            words += dieApart(TablePdfWord(text: word.text, rect: rect, size: word.fontSize, isBold: word.isBold))
         }
         let shapes = CharacterSheetDrawingReader.shapes(of: page).map(\.rect)
         return TablePdfPageWords(number: number, size: size, words: TablePdfWord.joiningRanges(words), shapes: shapes, marks: marks)
+    }
+
+    /// `word`, cut in two when it is a die glued to the label of a table ("2D20EB1:", "3D20MAGIC"): a header without a
+    /// space in the text layer.
+    static func dieApart(_ word: TablePdfWord) -> [TablePdfWord] {
+        // Asked of every word of a book: only one that starts like a die is matched.
+        guard let first = word.text.first, first.isNumber || "WwDd".contains(first),
+              let match = word.text.wholeMatch(of: #/(\d{0,2}[WwDd](?:100|12|10|20|4|6|8))([A-Z]{1,3}\d?:|[A-Z]{4,})/#) else { return [word] }
+        var die = word
+        die.text = String(match.1)
+        die.rect.size.width = word.rect.width * CGFloat(die.text.count) / CGFloat(word.text.count)
+        var label = word
+        label.text = String(match.2)
+        label.rect.origin.x = die.rect.maxX
+        label.rect.size.width = word.rect.maxX - die.rect.maxX
+        return [die, label]
     }
 
     /// A box taller than this many times its type is no word of that line.

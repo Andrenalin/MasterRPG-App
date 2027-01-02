@@ -145,6 +145,9 @@ public enum AdventureMapReader {
                     } else if var open = current {
                         open.content += open.content.isEmpty ? paragraph : "\n\n" + paragraph
                         current = open
+                    } else if group.isInterleaved, !rooms.isEmpty {
+                        // In a key the columns split, such a section goes on with the room before it.
+                        rooms[rooms.count - 1].content += "\n\n" + paragraph
                     } else {
                         description.append(paragraph)
                     }
@@ -160,7 +163,16 @@ public enum AdventureMapReader {
                 result[result.count - 1].content += result[result.count - 1].content.isEmpty ? extra.text : "\n\n" + extra.text
             }
         }
-        return (level.0, result)
+        return (level.0, group.isInterleaved ? byNumber(result) : result)
+    }
+
+    /// `rooms` in the order of their numbers, when each has one.
+    private static func byNumber(_ rooms: [AdventureMapRoom]) -> [AdventureMapRoom] {
+        let numbered = rooms.compactMap { room -> (Int, AdventureMapRoom)? in
+            if case .room(_, let number) = AdventureMapRules.role(of: room.name) { (number, room) } else { nil }
+        }
+        guard numbered.count == rooms.count else { return rooms }
+        return numbered.sorted { $0.0 < $1.0 }.map(\.1)
     }
 
     /// A level whose text has no room keys ("Erdgeschoss – Empfang" and the one room it describes): the text of each of its

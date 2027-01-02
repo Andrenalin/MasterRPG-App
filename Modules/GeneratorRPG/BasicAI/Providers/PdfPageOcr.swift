@@ -11,25 +11,29 @@ import Vision
 /// scanned sheets with it, the Adventure import reads titles that the PDF draws as pictures or
 /// outlines.
 public enum PdfPageImage {
-    /// The page as the readers of a PDF see it: upright, as it is shown, with its origin where the media box starts. A page
-    /// that is not turned has exactly its media box. Every place a reader works with (words, boxes, pictures, what Vision
-    /// read) is in these coordinates, the origin at the bottom left.
+    /// What a viewer shows of a page. A scanner's file often has the whole bed as its media box and only the book in its
+    /// crop box: read whole, the type would be small and the book off its middle.
+    private static let box = PDFDisplayBox.cropBox
+
+    /// The page as the readers of a PDF see it: upright, as it is shown, with its origin where its crop box starts (which
+    /// is its media box unless the file says otherwise). Every place a reader works with (words, boxes, pictures, what
+    /// Vision read) is in these coordinates, the origin at the bottom left.
     public static func bounds(of page: PDFPage) -> CGRect {
-        let box = page.bounds(for: .mediaBox)
+        let box = page.bounds(for: Self.box)
         let isSideways = abs(page.rotation) % 180 == 90
         return CGRect(origin: .zero, size: isSideways ? CGSize(width: box.height, height: box.width) : box.size)
     }
 
     /// Maps a place PDFKit or the content stream gives (page space, which ignores the rotation of the page) into the
-    /// coordinates of the readers (`bounds(of:)`), which start at zero whatever the media box says. The identity for a page
-    /// that is not turned and whose box starts at zero.
+    /// coordinates of the readers (`bounds(of:)`), which start at zero whatever the page's boxes say. The identity for a
+    /// page that is not turned and whose box starts at zero.
     public static func readerTransform(of page: PDFPage) -> CGAffineTransform {
         guard page.rotation % 360 != 0 else {
-            let origin = page.bounds(for: .mediaBox).origin
+            let origin = page.bounds(for: box).origin
             return CGAffineTransform(translationX: -origin.x, y: -origin.y)
         }
         // `transform(for:)` turns the page and puts its origin at zero, as drawing it does.
-        return page.transform(for: .mediaBox)
+        return page.transform(for: box)
     }
 
     /// `page` as a picture with a white background, upright as it is shown. The long side of the rendered area is
@@ -50,10 +54,10 @@ public enum PdfPageImage {
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(x: 0, y: 0, width: width, height: height))
         context.scaleBy(x: scale, y: scale)
-        // Drawing already puts the media box's origin at zero and turns the page; only the region is moved here.
+        // Drawing already puts the box's origin at zero and turns the page; only the region is moved here.
         context.translateBy(x: -(area.minX - bounds.minX), y: -(area.minY - bounds.minY))
         // Content outside the area is cut by the context.
-        page.draw(with: .mediaBox, to: context)
+        page.draw(with: box, to: context)
         return context.makeImage()
     }
 }
@@ -74,6 +78,18 @@ public struct PdfRecognizedLine: Sendable, Equatable {
     }
 }
 
+/// A line Vision found, word by word. Places as in `PdfRecognizedLine`.
+struct PdfRecognizedWordLine: Sendable, Equatable {
+    struct Word: Sendable, Equatable {
+        var text: String
+        var rect: CGRect
+    }
+
+    var words: [Word]
+    var rect: CGRect
+    var confidence: Float
+}
+
 /// Reads the text of a picture with Vision.
 public enum PdfTextRecognizer {
     public enum Quality: Sendable {
@@ -87,6 +103,29 @@ public enum PdfTextRecognizer {
     ///   ("15" in a stat block icon) is dropped or turned into a word by the correction.
     public static func lines(in image: CGImage, quality: Quality = .accurate, correctsLanguage: Bool = true) async throws -> [PdfRecognizedLine] {
         lines(of: try await request(quality: quality, correctsLanguage: correctsLanguage).perform(on: image, orientation: nil))
+    }
+
+    /// The lines with the place of each of their words: the accurate reader cuts words at spaces.
+    ///
+    /// - Parameter language: the language the picture is written in, when it is known. Without it Vision guesses line by
+    ///   line and reads noise in whatever script it resembles, loading that script's model.
+    static func wordLines(in image: CGImage, language: Locale.Language? = nil, correctsLanguage: Bool = true) async throws -> [PdfRecognizedWordLine] {
+        var request = request(quality: .accurate, correctsLanguage: correctsLanguage)
+        if let language, let known = request.supportedRecognitionLanguages.first(where: { $0.languageCode == language.languageCode }) {
+            request.automaticallyDetectsLanguage = false
+            // English beside it: rule books mix in its terms.
+            request.recognitionLanguages = known.languageCode == .english ? [known] : [known, Locale.Language(identifier: "en-US")]
+        }
+        let observations = try await request.perform(on: image, orientation: nil)
+        return observations.compactMap { observation in
+            guard let candidate = observation.topCandidates(1).first else { return nil }
+            let words: [PdfRecognizedWordLine.Word] = candidate.string.split(whereSeparator: \.isWhitespace).compactMap { word in
+                guard let box = candidate.boundingBox(for: word.startIndex..<word.endIndex) else { return nil }
+                return .init(text: String(word), rect: box.boundingBox.cgRect)
+            }
+            guard !words.isEmpty else { return nil }
+            return PdfRecognizedWordLine(words: words, rect: observation.boundingBox.cgRect, confidence: candidate.confidence)
+        }
     }
 
     public static func lines(inImageAt url: URL, quality: Quality = .accurate) async throws -> [PdfRecognizedLine] {

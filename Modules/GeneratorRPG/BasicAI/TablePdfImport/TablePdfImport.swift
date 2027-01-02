@@ -198,6 +198,19 @@ public enum TablePdfImport {
 
     @concurrent
     private static func result(of page: PDFPage, number: Int, readsImageText: Bool) async throws -> PageResult {
+        // A scanned page has no words of its own worth reading: Vision reads it whole, and there is nothing to read again.
+        if PdfScannedPage.isScanned(page) {
+            do {
+                var words = TablePdfWordReader.words(of: page, number: number, from: try await PdfScannedPage.words(of: page))
+                words.shapes = PdfScannedRules.lines(of: page)
+                words.isRecognized = true
+                return find(in: words)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Vision cannot read it: the scanner's text is better than none.
+            }
+        }
         var words = TablePdfWordReader.words(of: page, number: number)
         // Each mark renders the page once: a damaged text layer can offer hundreds of tall numbers.
         words.marks = try words.marks.prefix(TablePdfMark.maximumPerPage).compactMap { mark in
@@ -219,6 +232,18 @@ public enum TablePdfImport {
     }
 
     private static func find(in words: TablePdfPageWords) -> PageResult {
+        var dice: [TablePdfDraft] = []
+        var grids: [TablePdfListDraft] = []
+        for half in words.spreadHalves() {
+            let found = tables(on: half)
+            dice += found.dice
+            grids += found.grids
+        }
+        // The lists of named entries go by the columns themselves, over both halves.
+        return PageResult(dice: dice, grids: grids, entryPage: TablePdfEntryPage(words: words, taken: dice.map(\.bounds) + grids.map(\.bounds)))
+    }
+
+    private static func tables(on words: TablePdfPageWords) -> (dice: [TablePdfDraft], grids: [TablePdfListDraft]) {
         var dice = TablePdfGridFinder.drafts(on: words)
         // A table whose own rows name nothing may be titled above them.
         let titles = TablePdfTitleFinder(page: words)
@@ -234,7 +259,7 @@ public enum TablePdfImport {
         for index in grids.indices where grids[index].title.isEmpty {
             grids[index].title = titles.title(above: grids[index].bounds, tables: taken)
         }
-        return PageResult(dice: dice, grids: grids, entryPage: TablePdfEntryPage(words: words, taken: dice.map(\.bounds) + grids.map(\.bounds)))
+        return (dice, grids)
     }
 }
 

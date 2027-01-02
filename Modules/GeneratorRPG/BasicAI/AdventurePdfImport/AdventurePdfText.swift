@@ -75,12 +75,27 @@ extension AdventurePdfText {
         progress: AdventurePdfProgressHandler? = nil
     ) async throws -> AdventureText {
         var layouts: [AdventurePageLayout] = []
+        // Pages read with Vision as a whole: there is no more image text to read on them.
+        var scanned = Set<Int>()
         let pageCount = min(document.document.pageCount, pageLimit)
         await progress?(AdventurePdfProgress(step: .readingText, completed: 0, total: pageCount))
         for index in 0..<pageCount {
             try Task.checkCancellation()
             guard let page = document.document.page(at: index) else { continue }
-            let layout = AdventurePdfPageReader.layout(of: page, number: index + 1)
+            var layout: AdventurePageLayout
+            if PdfScannedPage.isScanned(page) {
+                scanned.insert(index + 1)
+                do {
+                    layout = AdventurePdfPageReader.layout(ofScanned: try await PdfScannedPage.words(of: page), page: page, number: index + 1)
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    // Vision cannot read it: the scanner's text is better than none.
+                    layout = AdventurePdfPageReader.layout(of: page, number: index + 1)
+                }
+            } else {
+                layout = AdventurePdfPageReader.layout(of: page, number: index + 1)
+            }
             layouts.append(layout)
             let wordCount = layout.lines.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
             await progress?(AdventurePdfProgress(
@@ -95,7 +110,7 @@ extension AdventurePdfText {
             for (done, layout) in layouts.enumerated() {
                 try Task.checkCancellation()
                 var recognized: String?
-                if let page = document.document.page(at: layout.number - 1) {
+                if !scanned.contains(layout.number), let page = document.document.page(at: layout.number - 1) {
                     do {
                         if let result = try await AdventureImageText.read(page: page, layout: layout) {
                             results.append(result)

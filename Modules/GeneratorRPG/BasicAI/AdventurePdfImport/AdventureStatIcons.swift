@@ -13,6 +13,14 @@ import Foundation
 enum AdventureStatIcons {
     /// What the icons stand for, from left to right.
     static let names = ["Lebenskraft", "Abwehr", "Initiative", "Laufen", "Schlagen", "Schießen"]
+    /// The same in the English book, by its abbreviations.
+    static let englishNames = ["HP", "DEF", "INI", "MR", "MAT", "RAT"]
+
+    /// The labels that make the grid of a language: the attribute row and the first trait of the last row.
+    private static let layouts = [
+        (attributes: ["kor:", "agi:", "gei:"], trait: "ha:", names: names),
+        (attributes: ["bod:", "mob:", "mnd:"], trait: "co:", names: englishNames),
+    ]
 
     /// The words of a page with the values of each stat block's icons replaced by one word that names them
     /// ("Lebenskraft: 168 Abwehr: 20 …"). It stands where the numbers stood, so the page is laid out as before.
@@ -23,7 +31,7 @@ enum AdventureStatIcons {
             guard let row = valueRow(below: grid, in: words, without: taken) else { continue }
             taken.formUnion(row.map(\.index))
             let text = row.sorted { $0.slot < $1.slot }.filter { isValue(words[$0.index].text) }
-                .map { "\(names[$0.slot]): \(words[$0.index].text)" }.joined(separator: " ")
+                .map { "\(grid.names[$0.slot]): \(words[$0.index].text)" }.joined(separator: " ")
             let place = row.map { words[$0.index].rect }.reduce(CGRect.null) { $0.union($1) }
             // The type of the attributes, not the large one of the numbers: a line with words in large type is a heading.
             named.append(PdfLayerWord(text: text, rect: place, fontSize: grid.fontSize, isBold: false, isItalic: false))
@@ -40,6 +48,8 @@ enum AdventureStatIcons {
         /// The foot of the last attribute row (HÄ); the values stand below it.
         var top: CGFloat
         var fontSize: CGFloat
+        /// What the icons are called in the language of the block.
+        var names: [String]
 
         func center(of slot: Int) -> CGFloat { first + pitch * CGFloat(slot) }
     }
@@ -47,14 +57,14 @@ enum AdventureStatIcons {
     /// The grids of the stat blocks of a page: a "KÖR: 5 AGI: 5 GEI: 5" row with a "HÄ:" row below it.
     private static func grids(in words: [PdfLayerWord]) -> [Grid] {
         // Each block is searched in all words of the page; a page has a handful of them.
-        words.filter { folded($0.text) == "kor:" }.prefix(maximumBlocks).compactMap { start in
-            guard !Task.isCancelled else { return nil }
+        words.filter { word in layouts.contains { $0.attributes[0] == folded(word.text) } }.prefix(maximumBlocks).compactMap { start in
+            guard !Task.isCancelled, let layout = layouts.first(where: { $0.attributes[0] == folded(start.text) }) else { return nil }
             let row = words.filter { abs($0.rect.midY - start.rect.midY) < start.rect.height / 2 && $0.rect.minX > start.rect.minX }
                 .sorted { $0.rect.minX < $1.rect.minX }
                 .prefix(5)
             guard row.count == 5 else { return nil }
             let cells = Array(row)
-            guard folded(cells[1].text) == "agi:", folded(cells[3].text) == "gei:",
+            guard folded(cells[1].text) == layout.attributes[1], folded(cells[3].text) == layout.attributes[2],
                   // A swarm has dashes there; they stand where the numbers would.
                   [cells[0], cells[2], cells[4]].allSatisfy({ isValue($0.text) || isDash($0.text) }) else { return nil }
             let (body, agility, mind) = (cells[0].rect.midX, cells[2].rect.midX, cells[4].rect.midX)
@@ -62,11 +72,11 @@ enum AdventureStatIcons {
             // The three attributes are evenly spaced; anything else is no grid.
             guard pitch > 0, abs((agility - body) - (mind - agility)) < pitch / 2 else { return nil }
             let last = words.filter {
-                folded($0.text) == "ha:" && abs($0.rect.minX - start.rect.minX) < pitch
+                folded($0.text) == layout.trait && abs($0.rect.minX - start.rect.minX) < pitch
                     && $0.rect.midY < start.rect.midY && start.rect.midY - $0.rect.midY < pitch * 3
             }.max { $0.rect.midY < $1.rect.midY }
             guard let last else { return nil }
-            return Grid(first: body - pitch, pitch: pitch, top: last.rect.minY, fontSize: last.fontSize)
+            return Grid(first: body - pitch, pitch: pitch, top: last.rect.minY, fontSize: last.fontSize, names: layout.names)
         }
     }
 

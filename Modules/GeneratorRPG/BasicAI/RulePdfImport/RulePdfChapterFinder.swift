@@ -80,11 +80,13 @@ public enum RulePdfChapterFinder {
             let heading = paragraphs[index]
             guard heading.isTitle, let rank = rank(of: heading.text, for: kind) else { return nil }
             let height = heading.places.first?.bounds.height ?? 0
-            // It ends at the next heading as large as this one, or larger.
-            let end = paragraphs.indices.dropFirst(index + 1).first { other in
+            // It ends at the next heading as large as this one, or larger; its own title again is the running head of
+            // the following pages.
+            let end = endOfRunningHead(heading, from: index, in: paragraphs) ?? paragraphs.indices.dropFirst(index + 1).first { other in
                 let paragraph = paragraphs[other]
                 if paragraph.page >= heading.page + maximumPages { return true }
                 return paragraph.isTitle && (paragraph.places.first?.bounds.height ?? 0) >= height * 0.95
+                    && normalized(paragraph.text) != normalized(heading.text)
             } ?? paragraphs.count
             guard let chapter = made(kind: kind, title: heading.text, paragraphs: paragraphs[index..<end]) else { return nil }
             return (rank, chapter)
@@ -93,6 +95,20 @@ public enum RulePdfChapterFinder {
         return candidates.min { left, right in
             (left.rank, -length(of: left.chapter.paragraphs)) < (right.rank, -length(of: right.chapter.paragraphs))
         }?.chapter
+    }
+
+    /// Where a chapter ends whose title heads its first pages: with the last page under that head. A book sets the
+    /// headings inside such a chapter as large as its title, or larger. `nil` when the title is no running head.
+    private static func endOfRunningHead(_ heading: RulePdfParagraph, from index: Int, in paragraphs: [RulePdfParagraph]) -> Int? {
+        let title = normalized(heading.text)
+        func isHead(of page: Int) -> Bool {
+            guard let first = paragraphs.first(where: { $0.page == page }) else { return false }
+            return first.isTitle && normalized(first.text) == title
+        }
+        guard isHead(of: heading.page), isHead(of: heading.page + 1) else { return nil }
+        var last = heading.page + 1
+        while last + 1 < heading.page + maximumPages, isHead(of: last + 1) { last += 1 }
+        return paragraphs.indices.dropFirst(index + 1).first { paragraphs[$0].page > last } ?? paragraphs.count
     }
 
     private static func made(kind: RulePdfChapterKind, title: String, paragraphs: ArraySlice<RulePdfParagraph>) -> RulePdfChapter? {

@@ -31,6 +31,36 @@ enum AdventureReadingOrder {
         return cut(items, rowGap: rowGap, columnGap: columnGap, depth: 0)
     }
 
+    /// As `parts(of:lineHeight:)`, with the lines of one box read together: title bars of boxes that stand side by side
+    /// would otherwise all be read before what the boxes hold.
+    static func parts(of items: [Item], boxes: [CGRect], lineHeight: CGFloat) -> [[Item]] {
+        var contents: [Int: [Item]] = [:]
+        var outer: [Item] = []
+        for item in items {
+            let middle = CGPoint(x: item.rect.midX, y: item.rect.midY)
+            let box = boxes.indices.filter { !item.isPicture && boxes[$0].contains(middle) }
+                .max { boxes[$0].width * boxes[$0].height < boxes[$1].width * boxes[$1].height }
+            if let box { contents[box, default: []].append(item) } else { outer.append(item) }
+        }
+        let firstBoxId = (items.map(\.id).max() ?? 0) + 1
+        outer += contents.keys.sorted().map { Item(id: firstBoxId + $0, rect: boxes[$0]) }
+        var result: [[Item]] = []
+        for part in parts(of: outer, lineHeight: lineHeight) {
+            var loose: [Item] = []
+            for item in part {
+                guard item.id >= firstBoxId, let held = contents[item.id - firstBoxId] else {
+                    loose.append(item)
+                    continue
+                }
+                if !loose.isEmpty { result.append(loose) }
+                loose = []
+                result += parts(of: held, lineHeight: lineHeight)
+            }
+            if !loose.isEmpty { result.append(loose) }
+        }
+        return result
+    }
+
     /// A strip between two rows must be this many lines high. Larger than a paragraph gap, so a
     /// gap in one column does not cut through the neighbouring column.
     static let rowGapFactor: CGFloat = 1.6

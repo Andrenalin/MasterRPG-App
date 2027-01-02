@@ -48,7 +48,8 @@ public enum AdventurePdfPictures {
             if let page = document.page(at: index) {
                 let number = index + 1
                 pages[number] = AdventureImageSelection.Page(size: PdfPageImage.bounds(of: page).size, blockCount: 0)
-                let images = PdfPageImageFinder.images(on: page, number: number)
+                // The tiles a page is printed with are no pictures.
+                let images = PdfScannedPage.isTiled(page) ? [] : PdfPageImageFinder.images(on: page, number: number)
                 onPage = images.count
                 placed += images
             }
