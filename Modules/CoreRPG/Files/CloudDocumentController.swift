@@ -216,7 +216,10 @@ extension CloudDocumentController {
         // the listing (the next pass lists again). See CODE_AUDIT_26 §7.33.
         var candidate = filename
         while true {
-            let taken = takenFileNames(in: path)
+            var taken = takenFileNames(in: path)
+            if FileStorage.mode == .appGroup {
+                taken.formUnion(AppGroupFileStore.pendingFileNames(in: modulePath + "/" + path))
+            }
             while taken.contains(candidate) {
                 candidate = CloudDocumentController.increasedFileName(for: candidate)
             }

@@ -57,6 +57,9 @@ public final class AppModel: Sendable {
     @ObservationIgnored var lastExternalRoute: PendingExternalRoute?
     @ObservationIgnored var lastExternalRouteDate = Date.distantPast
     @ObservationIgnored private var saveDeferralTokens: Set<UUID> = []
+    /// The local database's files in the App Group. `nil` with an in-memory database (previews,
+    /// tests), which must not copy or delete files; tests inject a store on folders of their own.
+    @ObservationIgnored var appGroupFiles: AppGroupFileStore?
 
     var saveIsDeferred: Bool { !saveDeferralTokens.isEmpty }
 
@@ -257,6 +260,8 @@ public final class AppModel: Sendable {
         )
 #endif        
 
+        appGroupFiles = databaseModel.isInMemory ? nil : .shared
+
 #if !os(tvOS)
         connectIntentsAndWidgets()
 #endif
@@ -341,7 +346,11 @@ extension AppModel {
 
     /// Clears the database. Takes the exclusive data-mutation token and defers saves like import and
     /// repair do, so a reset cannot interleave with a bulk writer's in-memory graph and final save.
-    /// The files themselves are not deleted. See CODE_AUDIT_26 §5.41.
+    /// See CODE_AUDIT_26 §5.41.
+    ///
+    /// With the local database its files in the App Group are deleted too. With the iCloud
+    /// database no file is deleted: iCloud Drive is never cleaned, and the App Group files belong
+    /// to the local database.
     @discardableResult
     public func resetData() async -> DataResetOutcome {
         guard let mutationToken = beginExclusiveDataMutation() else { return .busy }
@@ -349,10 +358,20 @@ extension AppModel {
         await adventureRoot.resetData()
         endSaveDeferral(saveDeferral)
         await save()
+        if !databaseModel.hasCloudKit {
+            await appGroupFiles?.removeAllFiles()
+        }
         endExclusiveDataMutation(mutationToken)
         return .completed
     }
-    
+
+    /// The one-time migration of the local database: the files it references that an earlier
+    /// version kept in iCloud Drive are copied into the App Group.
+    func prepareFileStorage() async {
+        guard !databaseModel.hasCloudKit, let appGroupFiles, let context = configuredContext else { return }
+        await appGroupFiles.migrate { await ReferencedFiles.paths(in: context) }
+    }
+
     public func save() async {
         guard saveIsDeferred == false else { return }
         // Before `setupRootModels` ran (app sent to the background while the database is still
@@ -450,6 +469,10 @@ extension AppModel {
 
         self.appNavigationModel.initialRouteType = .ready
         DatabaseReadiness.markReady()
+        // In the background: a file that still has to come from iCloud can take a while.
+        Task(priority: .utility) { [weak self] in
+            await self?.prepareFileStorage()
+        }
         presentPendingExternalNavigationIfNeeded()
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: Self.tipEligibilityRefreshDelay)

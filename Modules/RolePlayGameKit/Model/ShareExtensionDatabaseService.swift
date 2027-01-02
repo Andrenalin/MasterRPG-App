@@ -45,6 +45,9 @@ public final class ShareExtensionDatabaseService {
     public func setup() async throws {
         guard !isReady else { return }
 
+        // Files go where the database of the setting keeps them.
+        FileStorage.use(FileStorageMode(useCloudKit: useCloudKit))
+
         // Load ALL module bundles
         let bundles = DataBaseModel.rpgModuleBundles
 

@@ -207,8 +207,8 @@ public final class AppSettingsModel: Sendable {
     /// value but must not pay the cost of building the full app object graph to get it. Must
     /// read the same `UserDefaults.appGroup` domain the main app writes to above, not `.standard`
     /// — see CODE_AUDIT §5.2.
-    public static func readUseCloudKitFromDefaults() -> Bool {
-        UserDefaults.appGroup?.bool(forKey: useCloudKitKey) ?? false
+    nonisolated public static func readUseCloudKitFromDefaults() -> Bool {
+        UserDefaults.appGroupDefaults?.bool(forKey: useCloudKitKey) ?? false
     }
     
     // MARK: - Init Settings
@@ -303,7 +303,7 @@ public final class AppSettingsModel: Sendable {
     private static let showGameQuickDiceKey = "showGameQuickDice"
     private static let needsValidateDatabaseKey = "needsValidate"
 
-    private static let useCloudKitKey = "MasterRPGuseCloudKit"
+    nonisolated private static let useCloudKitKey = "MasterRPGuseCloudKit"
 
     private func recordRecentTheme(_ themeId: AppThemeId) {
         let updatedThemes = [themeId] + recentThemeIds.filter { $0 != themeId }

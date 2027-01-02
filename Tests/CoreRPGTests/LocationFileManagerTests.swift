@@ -31,8 +31,10 @@ struct LocationFileManagerTests {
     @Test func absoluteUrl() async throws {
         let sut = LocationFileManager(moduleFolder: "TestsAbsolutUrl")
         let docFileUrl = URL.documentsDirectory.appending(path: "test.txt")
-        // these are nil because the icloud is not active
-        #expect(nil == sut.absoluteUrl(for: docFileUrl, at: .appCloud))
+        // A legacy app-cloud reference is found in the storage of the database in use.
+        let legacy = try #require(URL(string: "photo/test.png"))
+        #expect(sut.absoluteUrl(for: legacy, at: .appCloud)?.path() == sut.rootNewCloud.appending(path: "photo/test.png").path())
+        // nil because iCloud is not active
         #expect(nil == sut.absoluteUrl(for: docFileUrl, at: .icloud))
         #expect(sut.absoluteUrl(for: docFileUrl, at: .local) == docFileUrl)
         #expect(sut.absoluteUrl(for: docFileUrl, at: .other) == docFileUrl)

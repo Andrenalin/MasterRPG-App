@@ -66,8 +66,9 @@ public extension LocationFileManager {
         guard let url else { return url }
         switch location {
         case .appCloud:
-            guard let cloudPath = rootAppCloud else { return nil }
-            return add(relative: url, to: cloudPath, module: nil)
+            // A legacy reference below the app's `Documents` folder: in the storage of the
+            // database in use, which for the local one holds the copy from iCloud Drive.
+            return add(relative: url, to: rootNewCloud, module: nil)
         case .icloud:
             guard let cloudPath = rootICloud else { return nil }
             return add(relative: url, to: cloudPath, module: nil)

@@ -5,9 +5,12 @@ import os.log
 import Synchronization
 
 actor FileBookmarkModel {
-    init(name: String, priority: TaskPriority) {
+    /// - Parameter seedName: A store whose bookmarks this one starts with, as long as it was
+    ///   never written itself. The seed is only read.
+    init(name: String, priority: TaskPriority, seedName: String? = nil) {
         let itemController = FileDataController<Bookmarks>(name: name)
         self.itemController = itemController
+        seedController = seedName.map { FileDataController<Bookmarks>(name: $0) }
         fetchTask = Task(priority: priority) {
             await itemController.fetch()
         }
@@ -25,6 +28,7 @@ actor FileBookmarkModel {
         let bookmarks: [UUID: Data]
     }
     private let itemController: FileDataController<Bookmarks>
+    private let seedController: FileDataController<Bookmarks>?
     private let fetchTask: Task<Bool, Never>
     /// Changes made while the stored file could not be read. They are merged into the stored
     /// bookmarks once a read succeeds and are never written over the unread file.
@@ -131,10 +135,27 @@ actor FileBookmarkModel {
             Logger.bookmarkStore.error("The stored bookmarks cannot be decoded and are left untouched")
             return false
         }
-        let fileData = await itemController.read(id: Self.deviceId)?.bookmarks ?? [:]
-        let folderData = await itemController.read(id: Self.folderId)?.bookmarks ?? [:]
+        let storedFiles = await itemController.read(id: Self.deviceId)?.bookmarks
+        let storedFolders = await itemController.read(id: Self.folderId)?.bookmarks
+        var fileData = storedFiles ?? [:]
+        var folderData = storedFolders ?? [:]
+        var seededFiles: [UUID: Data] = [:]
+        var seededFolders: [UUID: Data] = [:]
+        if storedFiles == nil, storedFolders == nil, let seedController {
+            guard await seedController.fetch() else { return false }
+            seededFiles = await seedController.read(id: Self.deviceId)?.bookmarks ?? [:]
+            seededFolders = await seedController.read(id: Self.folderId)?.bookmarks ?? [:]
+            fileData = seededFiles
+            folderData = seededFolders
+        }
 
         guard !didFetch else { return true }
+        if !seededFiles.isEmpty || !seededFolders.isEmpty {
+            // Written at once, so this store stands on its own from here on.
+            changedFileBookmarks = seededFiles.merging(changedFileBookmarks) { _, new in new }
+            changedFolderBookmarks = seededFolders.merging(changedFolderBookmarks) { _, new in new }
+            hasPendingChanges = true
+        }
         fileBookmarks = fileData.merging(fileBookmarks) { _, new in new }
         folderBookmarks = folderData.merging(folderBookmarks) { _, new in new }
         for fileId in pendingRemovals {
@@ -217,22 +238,48 @@ actor FileBookmarkModel {
     }
 }
 
+/// The security-scoped bookmarks of one module, in one store for the App Group and one for
+/// iCloud Drive. The store of `FileStorage.mode` is used.
 public struct FileBookmarkController: Sendable {
     public init(module: String, priority: TaskPriority = .utility) {
-        self.priority = priority
-        fileBookmarkModel = FileBookmarkModel(name: FileBookmarkController.name(from: module), priority: priority)
+        self.init(name: FileBookmarkController.name(from: module), priority: priority)
     }
 
     public init(name: String, priority: TaskPriority = .utility) {
-        self.priority = priority
-        fileBookmarkModel = FileBookmarkModel(name: name, priority: priority)
+        self.init(name: name, priority: priority, mode: { FileStorage.mode }, roots: { .current })
     }
 
-    let fileBookmarkModel: FileBookmarkModel
+    init(
+        name: String,
+        priority: TaskPriority,
+        mode: @escaping @Sendable () -> FileStorageMode,
+        roots: @escaping @Sendable () -> FileStorageRoots
+    ) {
+        self.priority = priority
+        self.mode = mode
+        self.roots = roots
+        // The App Group store keeps the name the one store had, and the iCloud store starts
+        // with its bookmarks: they were shared by both databases until now.
+        appGroupModel = FileBookmarkModel(name: name, priority: priority)
+        iCloudModel = FileBookmarkModel(name: FileBookmarkController.iCloudName(of: name), priority: priority, seedName: name)
+    }
+
+    private let appGroupModel: FileBookmarkModel
+    private let iCloudModel: FileBookmarkModel
+    private let mode: @Sendable () -> FileStorageMode
+    private let roots: @Sendable () -> FileStorageRoots
     let priority: TaskPriority
-    
+
+    var fileBookmarkModel: FileBookmarkModel {
+        mode() == .iCloud ? iCloudModel : appGroupModel
+    }
+
     static func name(from module: String) -> String {
         module.dropLast().lowercased() + "Bookmarks"
+    }
+
+    static func iCloudName(of name: String) -> String {
+        name + "ICloud"
     }
 }
 
@@ -258,6 +305,7 @@ extension FileBookmarkController {
 #endif
             var isStale = false
             let url = try URL(resolvingBookmarkData: data, options: options, relativeTo: nil, bookmarkDataIsStale: &isStale)
+            guard !roots().belongsToOtherStorage(url, mode: mode()) else { return nil }
             if isStale {
                 Logger.bookmarkStore.info("Stale Bookmark: \(url.absoluteString, privacy: .private)")
                 let securityScope = url.startSecurityScopedAccess()
@@ -280,7 +328,8 @@ extension FileBookmarkController {
     @concurrent
     func saveBookmark(fileId: UUID, fileUrl: URL, folder: Bool = false) async throws {
         // Numbered when asked for, so a removal asked for later wins. See CODE_AUDIT_30 §3.6.
-        let sequence = fileBookmarkModel.nextSequence()
+        let model = fileBookmarkModel
+        let sequence = model.nextSequence()
 #if os(macOS)
         let options = URL.BookmarkCreationOptions.withSecurityScope
 #else
@@ -291,7 +340,7 @@ extension FileBookmarkController {
             includingResourceValuesForKeys: nil,
             relativeTo: nil
         )
-        await changeBookmark(fileId: fileId, data: data, folder: folder, sequence: sequence)
+        await model.changeBookmarks(fileId: fileId, data: data, folder: folder, sequence: sequence)
     }
 
     /// The removal runs on a task of its own; its sequence is taken now, so a save for the same
@@ -302,12 +351,5 @@ extension FileBookmarkController {
         Task(priority: priority) {
             await model.removeBookmark(fileId: fileId, sequence: sequence)
         }
-    }
-}
-
-private extension FileBookmarkController {
-    func changeBookmark(fileId: UUID, data: Data, folder: Bool, sequence: UInt64) async {
-        let model = fileBookmarkModel
-        await model.changeBookmarks(fileId: fileId, data: data, folder: folder, sequence: sequence)
     }
 }

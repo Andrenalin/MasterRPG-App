@@ -209,7 +209,11 @@ public struct SettingsView: View {
                         Text("Reset", bundle: .module)
                     }
                 } message: {
-                    Text("Be careful, this removes all items, links and tags from the database. The files themselves in local, appCloud and iCloud storage are not deleted.", bundle: .module)
+                    if store.databaseModel.hasCloudKit {
+                        Text("Be careful, this removes all items, links and tags from the database. No files are deleted.", bundle: .module)
+                    } else {
+                        Text("Be careful, this removes all items, links and tags from the database and deletes the files the app stores on this device. Files in iCloud Drive are not deleted.", bundle: .module)
+                    }
                 }
             } header: {
                 Text("Reset", bundle: .module)

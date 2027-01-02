@@ -82,7 +82,13 @@ public final class DataBaseModel {
         }
     }
     
+    /// A store that is never written to disk: previews and tests, which leave the files alone.
+    var isInMemory: Bool { inMemory }
+
     @MainActor public func setup() {
+        if !inMemory {
+            FileStorage.use(FileStorageMode(useCloudKit: hasCloudKit))
+        }
         if hasCloudKit {
             // Stop the outgoing local controller's tasks before dropping it, so its
             // container doesn't leak for the rest of the process. See §3.9.

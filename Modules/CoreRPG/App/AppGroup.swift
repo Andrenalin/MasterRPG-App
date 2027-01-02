@@ -70,18 +70,14 @@ public extension FileManager {
         _ = groupURL
     }
 
-    /// The preferred storage root, in order: the iCloud ubiquity container,
-    /// then the App Group container, then `URL.documentsDirectory` — falls
-    /// back rather than crashing when neither iCloud nor the App Group is
-    /// available (an entitlement/signing mismatch, not just a theoretical
-    /// case; see `groupURL`/`cloudURL`'s own doc comments). Centralizes what
-    /// was previously the same fallback chain hand-copied into 4 separate
-    /// files. See CODE_AUDIT §9.3.
+    /// The root item files are stored below. It follows the database (`FileStorage.mode`): the
+    /// App Group container for the local one, the iCloud ubiquity container for the iCloud one.
+    /// See `FileStorageRoots.rootUrl(for:)` for the fallbacks.
     ///
     /// On tvOS this always resolves to `groupURL` (see `cloudURL`'s doc
     /// comment) — device-local, on purpose.
     static var preferredRootUrl: URL {
-        cloudURL ?? groupURL ?? URL.documentsDirectory
+        FileStorageRoots.current.rootUrl(for: FileStorage.mode)
     }
 
     /// Whether a file written below `preferredRootUrl` is expected to reach disk and stay there.

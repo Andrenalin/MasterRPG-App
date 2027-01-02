@@ -491,12 +491,13 @@ public extension FileUrlDataController {
     }
 
     /// Whether `url` lies strictly below a folder the app keeps item files in: the module folder,
-    /// the legacy app-cloud and local document folders, the remote-file cache or the temporary
-    /// folder (staged copies).
+    /// the storage's `Documents` folder (legacy references) and the local one, the remote-file
+    /// cache or the temporary folder (staged copies). The local database's storage is the App
+    /// Group, so a delete there can never reach iCloud Drive.
     private func isBelowFileRoot(_ url: URL) -> Bool {
         let roots: [URL?] = [
             cloudDocumentController.moduleUrl,
-            locationFileManager.rootAppCloud,
+            locationFileManager.rootNewCloud,
             locationFileManager.rootLocal,
             URL.cachesDirectory.appending(path: Self.remoteCacheFolderName, directoryHint: .isDirectory),
             URL.temporaryDirectory
