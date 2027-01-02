@@ -28,6 +28,24 @@ import SwiftUI
         itemId != nil && entryId != nil
     }
     
+    /// What the open entry editor does to store its typing, by entry.
+    @ObservationIgnored private var typingStores: [UUID: () -> Void] = [:]
+
+    func registerTyping(entryId: UUID, store: @escaping () -> Void) {
+        typingStores[entryId] = store
+    }
+
+    func unregisterTyping(entryId: UUID) {
+        typingStores[entryId] = nil
+    }
+
+    /// Stores what the entry editor holds before a link picker appends to the stored entry:
+    /// unsaved typing wins over the stored entry in the editor and dropped the added link.
+    func storeTyping() {
+        guard let entryId else { return }
+        typingStores[entryId]?()
+    }
+
     func setEdit(source: ItemRowModel) {
         self.itemId <=> source.itemId
         self.entryId <=> source.entryId

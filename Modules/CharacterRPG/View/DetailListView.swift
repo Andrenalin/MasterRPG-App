@@ -74,7 +74,8 @@ struct DetailListToolbarContent: ToolbarContent {
         // crashes on iPad (NSLayoutConstraint in -[UIInputWindowControllerHostingItem
         // inputAssistantHostView]).
         ToolbarItemGroup(placement: .keyboard) {
-            ForEach(root.editorLinkModel.modulesRow, id: \.self) { module in
+            // No Photo button: a Character entry takes no Photo link.
+            ForEach(root.editorLinkModel.modules(of: root.editorLinkModel.modulesRow, accepted: root.editController.linkModules), id: \.self) { module in
                 AddLinkButton(root: root, model: model, module: module)
                     .disabled(root.editController.editorModel.sheetRootModel?.isAIModeActive == true)
             }

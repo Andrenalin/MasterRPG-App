@@ -40,6 +40,14 @@ struct EntryEditorContent<LinkType: LinkDataTransferable>: View {
         .onChange(of: entry.name) {
             syncEditModel()
         }
+        .onAppear {
+            editorModel.registerTyping(entryId: entry.id) { [editModel, editController] in
+                editModel.storeTyping(with: editController)
+            }
+        }
+        .onDisappear {
+            editorModel.unregisterTyping(entryId: entry.id)
+        }
         .background {
             Button {
                 // A tap outside the card closed the editor and lost what was typed: ask first.

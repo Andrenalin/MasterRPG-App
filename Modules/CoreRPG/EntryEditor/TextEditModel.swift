@@ -113,6 +113,13 @@ import SwiftUI
         storedText = text
     }
 
+    /// Writes unsaved typing to the entry of `source`, without closing the editor.
+    func storeTyping(with editController: any EntryDataEditable) {
+        guard let entryId = source.entryId, hasUnsavedChanges() else { return }
+        editController.update(itemId: source.itemId, entryId: entryId, name: name, content: text, forceSave: true)
+        markSaved()
+    }
+
     func sync(entry: any EntryDataAccessible, source: ItemRowModel) {
         guard source == self.source else {
             reset(entry: entry, source: source)

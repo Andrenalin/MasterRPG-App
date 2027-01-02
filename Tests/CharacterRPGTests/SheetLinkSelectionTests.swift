@@ -61,6 +61,72 @@ struct SheetLinkSelectionTests {
         #expect(entryModel.inlineEntries.map(\.source.itemId) == [diceId])
     }
 
+    /// The keyboard's link button in the entry editor: the entry belongs to a group of the shown
+    /// Character, and the editor holds typing that is not stored yet.
+    @Test func linkPickedInTheEntryEditorIsAppendedToTheTypingOfAGroupEntry() {
+        let root = Self.makeRoot()
+        let heroId = UUID()
+        let groupId = UUID()
+        let diceId = UUID()
+        let pdfId = UUID()
+        let entry = ValueEntryModel(id: UUID(), name: "Hit", type: .text, value: "")
+        root.itemController.replace(model: ValueModel(id: heroId, name: "Hero", description: "", category: .character, entries: []), isInsert: true)
+        root.itemController.replace(model: ValueModel(id: groupId, name: "Combat", description: "", category: .character, entries: [entry], groupId: heroId), isInsert: true)
+
+        let entryEditor = root.editController.editorModel.sheetEditorModel
+        entryEditor.setEdit(source: ItemRowModel(itemId: groupId, entryId: entry.id, typeId: .value))
+        let editModel = TextEditModel(linkRegisterController: root.editController.linkRegisterController)
+        editModel.sync(entry: entry, source: ItemRowModel(itemId: groupId, entryId: entry.id, typeId: .value))
+        entryEditor.registerTyping(entryId: entry.id) { [editModel, root] in
+            editModel.storeTyping(with: root.editController)
+        }
+        editModel.attributedText = AttributedString("typed")
+
+        root.editorLinkModel.diceSelectionModel.toggleSelection(itemId: diceId, entryId: nil, isCollection: false)
+        root.editorLinkModel.pdfSelectionModel.toggleSelection(itemId: pdfId, entryId: nil, isCollection: false)
+        root.editorLinkModel.commitSelection(editController: root.editController, destinationItemId: groupId, destinationEntryId: entry.id, entryEditor: entryEditor)
+
+        let stored = root.itemController.itemOrEmpty(for: groupId)[entry.id]
+        #expect(stored.diceId == diceId)
+        #expect(stored.content.hasPrefix("typed"))
+        #expect(stored.content.contains(pdfId.uuidString))
+        editModel.sync(entry: stored, source: ItemRowModel(itemId: groupId, entryId: entry.id, typeId: .value))
+        #expect(editModel.text == stored.content)
+    }
+
+    /// A row draws its text from a model cached by the sheet, which only a reconcile resets.
+    @Test func undoAndRedoBringTheRowTextOfTheSheetUpToDate() throws {
+        let root = Self.makeRoot()
+        let itemId = UUID()
+        let entry = ValueEntryModel(id: UUID(), name: "Strength", type: .text, value: "before")
+        root.itemController.replace(model: ValueModel(id: itemId, name: "Hero", description: "", category: .character, entries: [entry]), isInsert: true)
+        let sheet = try Self.makeSheet(root: root, itemId: itemId)
+        root.editController.editorModel.sheetRootModel = sheet
+        let entryModel = try #require(sheet.sheetModel.entries.first { $0.source.entryId == entry.id })
+        let rowText = sheet.linkTextModel(for: .entryContent(entry.id, occurrence: entryModel.id), text: entryModel.description)
+
+        root.editController.update(itemId: itemId, entryId: entry.id, name: entry.name, content: "after", forceSave: true)
+        sheet.updateFromRoot()
+        #expect(rowText.text == "after")
+
+        root.editController.undo()
+        #expect(rowText.text == "before")
+
+        root.editController.redo()
+        #expect(rowText.text == "after")
+    }
+
+    @Test func characterEntryPickerOffersNoPhoto() {
+        let root = Self.makeRoot()
+        let model = root.editorLinkModel
+        let accepted = root.editController.linkModules
+
+        #expect(model.modules(of: model.modulesRow, accepted: accepted) == [.value, .dice, .pdf, .table])
+        model.showInitialSelection(preselected: .photo, accepted: accepted)
+        #expect(model.selectionModel(for: .value) === model.characterSelectionModel)
+        #expect(model.modules(of: model.modulesRow, accepted: nil).contains(.photo))
+    }
+
     @Test func pickerForAnotherEntryKeepsTheRegistration() throws {
         let root = Self.makeRoot()
         let itemId = UUID()

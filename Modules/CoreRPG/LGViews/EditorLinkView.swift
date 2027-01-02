@@ -4,18 +4,24 @@ import SwiftUI
 import TipKit
 
 public struct EditorLinkView: View {
-    public init(root: ItemRootController, model: any ItemDataAccessible, editorLinkModel: EditorLinkModel, selectedModule: NetworkModules? = nil, selectedEntryId: UUID? = nil, destinationModule: NetworkModules? = nil) {
+    /// - Parameter entryEditor: The entry editor the picker is opened from. Its entry gets the
+    ///   links, which may belong to a group or a linked item of `model`, not to `model` itself.
+    public init(root: ItemRootController, model: any ItemDataAccessible, editorLinkModel: EditorLinkModel, selectedModule: NetworkModules? = nil, selectedEntryId: UUID? = nil, destinationModule: NetworkModules? = nil, entryEditor: SheetEditorModel? = nil) {
         self.root = root
         self.model = model
         self.editorLinkModel = editorLinkModel
-        self.selectedEntryId = selectedEntryId
-        self.destinationModule = destinationModule
+        self.entryEditor = entryEditor
+        self.destinationItemId = entryEditor?.itemId ?? model.id
+        self.selectedEntryId = entryEditor?.entryId ?? selectedEntryId
+        self.destinationModule = entryEditor?.module ?? destinationModule
         self.selectedModule = selectedModule
     }
 
     let root: ItemRootController
     let model: any ItemDataAccessible
     let editorLinkModel: EditorLinkModel
+    let entryEditor: SheetEditorModel?
+    let destinationItemId: UUID
     let selectedEntryId: UUID?
     let destinationModule: NetworkModules?
     /// Applied in `onAppear`: `init` runs on every parent pass and must not write the model.
@@ -31,7 +37,7 @@ public struct EditorLinkView: View {
                 TipView(MasterRPGTips.linkContent)
             }
 #endif
-            PickerAllView(editorLinkModel: editorLinkModel)
+            PickerAllView(editorLinkModel: editorLinkModel, accepted: acceptedModules)
 
             ManagedNavigationStack(name: "EditorLink") {
                 EditorLinkListView(editorLinkModel: editorLinkModel, selectionMode: selectionMode)
@@ -46,12 +52,8 @@ public struct EditorLinkView: View {
         .applyIf(selectionMode) {
             $0
                 .toolbarItemListModifier(root: root, listControllable: editorLinkModel.folderListController, parentModel: nil, modal: true) {
-                    let resolvedRoot = destinationModule.flatMap { editorLinkModel.rootManager?.itemRootController(for: $0) } ?? root
-                    guard let editControllable = resolvedRoot.editControllable as? (any EntryDataEditable) else { return }
-                    editorLinkModel.addLinkAndReset(editController: editControllable, destinationItemId: model.id, destinationEntryId: selectedEntryId)
-                    if let selectedEntryId {
-                        editControllable.editorModel.finishLinkSelection(itemId: model.id, entryId: selectedEntryId)
-                    }
+                    guard let editControllable = destinationEditController else { return }
+                    editorLinkModel.commitSelection(editController: editControllable, destinationItemId: destinationItemId, destinationEntryId: selectedEntryId, entryEditor: entryEditor)
                 }
                 .searchItemList(listControllable: editorLinkModel.folderListController)
         }
@@ -84,9 +86,7 @@ public struct EditorLinkView: View {
             editorLinkModel.update()
         }
         .onAppear {
-            editorLinkModel.preselectedModule = selectedModule
-            guard let preselectedModule = editorLinkModel.preselectedModule else { return }
-            withAnimation { editorLinkModel.update(selection: preselectedModule) }
+            withAnimation { editorLinkModel.showInitialSelection(preselected: selectedModule, accepted: acceptedModules) }
         }
         .navigationTitle(editorLinkModel.selection.title)
         .navigationBarTitleDisplayModeAll(.inline)
@@ -96,6 +96,18 @@ public struct EditorLinkView: View {
 private extension EditorLinkView {
     var selectionMode: Bool {
         selectedEntryId != nil
+    }
+
+    /// The edit controller of the entry the picked links go into.
+    var destinationEditController: (any EntryDataEditable)? {
+        let resolvedRoot = destinationModule.flatMap { editorLinkModel.rootManager?.itemRootController(for: $0) } ?? root
+        return resolvedRoot.editControllable as? (any EntryDataEditable)
+    }
+
+    /// The modules that entry can link to: a Character entry takes no Photo, for example. The
+    /// inspector, which is only a drag source, offers all.
+    var acceptedModules: [NetworkModules]? {
+        selectionMode ? destinationEditController?.linkModules : nil
     }
 }
 
@@ -115,13 +127,15 @@ private struct EditorLinkListView: View {
 
 private struct PickerAllView: View {
     let editorLinkModel: EditorLinkModel
+    let accepted: [NetworkModules]?
 
     var body: some View {
         @Bindable var editorLinkModel = editorLinkModel
 
-        ModulePickerRow(selection: $editorLinkModel.selectionFirstRow, modules: editorLinkModel.firstRow)
-        if !editorLinkModel.secondRow.isEmpty {
-            ModulePickerRow(selection: $editorLinkModel.selectionSecondRow, modules: editorLinkModel.secondRow)
+        ModulePickerRow(selection: $editorLinkModel.selectionFirstRow, modules: editorLinkModel.modules(of: editorLinkModel.firstRow, accepted: accepted))
+        let secondRow = editorLinkModel.modules(of: editorLinkModel.secondRow, accepted: accepted)
+        if !secondRow.isEmpty {
+            ModulePickerRow(selection: $editorLinkModel.selectionSecondRow, modules: secondRow)
         }
     }
 }

@@ -70,6 +70,24 @@ public final class EditorLinkModel {
         firstRow + secondRow
     }
         
+    /// The modules of `row` an entry can link to. `accepted` is the `linkModules` of the entry's
+    /// module, or `nil` when the links go into no entry: then all of `row`.
+    public func modules(of row: [NetworkModules], accepted: [NetworkModules]?) -> [NetworkModules] {
+        guard let accepted, !accepted.isEmpty else { return row }
+        return row.filter(accepted.contains)
+    }
+
+    /// Shows the tab the picker was opened with, or else the last one, if the entry accepts it.
+    func showInitialSelection(preselected: NetworkModules?, accepted: [NetworkModules]?) {
+        preselectedModule = preselected
+        let offered = modules(of: modulesRow, accepted: accepted)
+        if let preselected, offered.contains(preselected) {
+            update(selection: preselected)
+        } else if !offered.contains(selection), let first = offered.first {
+            update(selection: first)
+        }
+    }
+
     func update(selection: NetworkModules) {
         self.selection <=> selection
         if firstRow.contains(selection) {
@@ -138,6 +156,18 @@ public final class EditorLinkModel {
         }
     }
     
+    /// The picker's Done button.
+    /// - Parameter entryEditor: The entry editor the picker was opened from, if it was.
+    func commitSelection(editController: any EntryDataEditable, destinationItemId: UUID, destinationEntryId: UUID?, entryEditor: SheetEditorModel?) {
+        guard let destinationEntryId else { return }
+
+        if modulesRow.contains(where: { !selectionModel(for: $0).selection.isEmpty }) {
+            entryEditor?.storeTyping()
+        }
+        addLinkAndReset(editController: editController, destinationItemId: destinationItemId, destinationEntryId: destinationEntryId)
+        editController.editorModel.finishLinkSelection(itemId: destinationItemId, entryId: destinationEntryId)
+    }
+
     func addLinkAndReset(editController: any EntryDataEditable, destinationItemId: UUID, destinationEntryId: UUID?) {
         guard let destinationEntryId else { return }
 

@@ -48,8 +48,7 @@ private struct RuleEditorRouteDestinationView: View {
                 model: root.itemController.itemOrEmpty(for: itemRowModel.itemId),
                 editorLinkModel: root.editorLinkModel,
                 selectedModule: itemRowModel.typeId,
-                selectedEntryId: root.editController.editorModel.sheetEditorModel.entryId,
-                destinationModule: root.editController.editorModel.sheetEditorModel.module
+                entryEditor: root.editController.editorModel.sheetEditorModel
             )
         }
     }

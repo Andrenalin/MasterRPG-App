@@ -33,6 +33,7 @@ public extension EditControllable {
             guard let before = change.before as? Model, let after = change.after as? Model else { continue }
             apply(change, from: after, to: before, game: (change.gameAfter, change.gameBefore))
         }
+        reconcileSheets()
     }
 
     @MainActor
@@ -47,6 +48,15 @@ public extension EditControllable {
             guard let before = change.before as? Model, let after = change.after as? Model else { continue }
             apply(change, from: before, to: after, game: (change.gameBefore, change.gameAfter))
         }
+        reconcileSheets()
+    }
+
+    /// A sheet holds copies of the texts and caches the text models its rows draw, and an undo or
+    /// redo writes past it: the rows kept the old text until something else reconciled them.
+    @MainActor
+    private func reconcileSheets() {
+        editorModel.sheetRootModel?.updateFromRoot()
+        editorModel.gameSheetRootModel?.updateFromRoot()
     }
 
     /// Writes what `base` → `target` changes onto the item, where the change was written. An item
