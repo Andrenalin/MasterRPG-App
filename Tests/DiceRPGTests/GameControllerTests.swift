@@ -505,6 +505,21 @@ struct GameControllerTests {
         #expect(sut.reorder(for: dice.id).map(\.id) == [twentyId, sixId])
     }
 
+    /// Without "Add dice" the first die's maximum cut every other die: a d20 showing 15 next to a
+    /// d6 counted as 0.
+    @Test func aMixedSetCountsEachDieUpToItsOwnMaximum() async throws {
+        let (root, dice) = await GameControllerTests.setupDice()
+        let sut = root.gameController
+        dice.addDiceEvery = 0
+        dice.dice = [
+            DieModel(id: UUID(), die: .six, rotation: 0, result: [2], displayState: 3),
+            DieModel(id: UUID(), die: .twenty, rotation: 0, result: [15], displayState: 3),
+        ]
+
+        #expect(sut.calculate(itemId: dice.id).sum == 17)
+        #expect(sut.diceSuccess(for: dice.id).map(\.1) == [[true], [true]])
+    }
+
     @Test func calculate() async throws {
         let (root, dice) = await GameControllerTests.setupDice()
         let sut = root.gameController

@@ -81,7 +81,7 @@ extension GameController {
                 result = min(100, max(1, percent.saturatingSum(item.modifier.saturatingInt)))
             } else {
                 orderedDice.enumerated().forEach { index, die in
-                    let maxValue = maxValuePerDice(for: index + 1, item: item)
+                    let maxValue = countedMaximum(of: die, index: index + 1, item: item)
                     die.result.forEach { diceValue in
                         // Saturating: a decoded reroll value can be any `Int`. See CODE_AUDIT_21 §6.7.
                         result = result.saturatingSum(resolvedDiceValue(for: diceValue, maxValue: maxValue, rerollOptions: item.rerollOptions))
@@ -98,7 +98,7 @@ extension GameController {
     @MainActor
     private func percentDigit(of die: DieModel, index: Int, item: DiceModel) -> Int {
         let rolled = die.result.last ?? 0
-        let maxValue = maxValuePerDice(for: index, item: item)
+        let maxValue = countedMaximum(of: die, index: index, item: item)
         let resolved = resolvedDiceValue(for: rolled, maxValue: maxValue, rerollOptions: item.rerollOptions)
         return min(9, max(0, resolved == 10 ? 0 : resolved))
     }
@@ -107,7 +107,7 @@ extension GameController {
     @MainActor
     private func percentDieCounts(_ die: DieModel, index: Int, item: DiceModel) -> Bool {
         let rolled = die.result.last ?? 0
-        let maxValue = maxValuePerDice(for: index, item: item)
+        let maxValue = countedMaximum(of: die, index: index, item: item)
         return resolvedDiceValue(for: rolled, maxValue: maxValue, rerollOptions: item.rerollOptions) > 0
     }
 
@@ -137,7 +137,7 @@ extension GameController {
             }
         }
         return orderedDice.enumerated().map { index, die in
-            let maxValue = maxValuePerDice(for: index + 1, itemId: itemId)
+            let maxValue = countedMaximum(of: die, index: index + 1, item: item)
             let dieResult = die.result.map { diceValue in
                 resolvedDiceValue(for: diceValue, maxValue: maxValue, rerollOptions: item.rerollOptions) > 0
             }
@@ -186,6 +186,14 @@ extension GameController {
         return diceValue <= maxValue ? diceValue : 0
     }
     
+    /// The highest value that counts for `die` at the 1-based `index`. With "Add dice" on, the
+    /// compare value is spent die by die; otherwise every die counts up to its own maximum, so a
+    /// d20 next to a d6 is not cut at 6.
+    @MainActor
+    private func countedMaximum(of die: DieModel, index: Int, item: DiceModel) -> Int {
+        item.addDiceEvery > 0 ? maxValuePerDice(for: index, item: item) : die.die.max
+    }
+
     @MainActor
     func maxValuePerDice(for index: Int, itemId: UUID) -> Int {
         maxValuePerDice(for: index, item: gameItem(for: itemId))
