@@ -3577,6 +3577,22 @@
         }
       }
     },
+    "The data could not be reset. Your files were kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Daten konnten nicht zurückgesetzt werden. Deine Dateien wurden behalten."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ไม่สามารถรีเซ็ตข้อมูลได้ ไฟล์ของคุณยังคงอยู่"
+          }
+        }
+      }
+    },
     "The data has been reset." : {
       "localizations" : {
         "de" : {

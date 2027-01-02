@@ -41,33 +41,23 @@ public extension ItemControllable {
 // MARK: - SyncDataController
 
 public extension ItemControllable {
-    @MainActor func resetData() async {
+    /// Deletes every item of the module from the database.
+    ///
+    /// - Returns: `false` when the rows could not be deleted. The items then stay listed, as the
+    ///   database still has them and their files.
+    @discardableResult
+    @MainActor func resetData() async -> Bool {
         // A sync batch queued before the reset must not re-insert or merge into the emptied
         // module afterwards. See CODE_AUDIT_Folder §3.19.
         itemDataModel.discardQueuedSyncBatches()
         let allItemIds = itemDataModel.items
 
-        // Clean up cache and internal state for each item
+        // Loaded while the rows are there: their entries and files name the caches to remove.
+        var items: [Model] = []
         for id in allItemIds {
             guard let item = await self.item(for: id) else { continue }
-
-            // Remove cache for all entries
-            let entries = item.entries
-            for entry in entries {
-                await cacheControllable?.remove(itemId: entry.id)
-            }
-
-            // Will not remove files on reset Database
-            // Remove file cache if exists
-            if let fileUrl = item.fileUrl {
-                await cacheControllable?.remove(itemId: id)
-                fileUrlDataController?.removeBookmarks(fileId: fileUrl.fileId)
-            }
-
-            // Reset internal state
-            itemDataModel.resetModel(id: item.id)
+            items.append(item)
         }
-        itemDataModel.publishContentWidgetSnapshot()
 
         // Batch delete all items from Core Data for better performance
         do {
@@ -77,7 +67,28 @@ public extension ItemControllable {
             Logger.itemController.error("resetData() batch delete failed: \(error.logIdentifier, privacy: .public) \(error.localizedDescription, privacy: .private)")
             itemDataModel.lastPersistenceError = error
             PersistenceIssueCenter.shared.recordSaveError(error)
+            return false
         }
+
+        // Clean up cache and internal state for each item
+        for item in items {
+            // Remove cache for all entries
+            for entry in item.entries {
+                await cacheControllable?.remove(itemId: entry.id)
+            }
+
+            // Will not remove files on reset Database
+            // Remove file cache if exists
+            if let fileUrl = item.fileUrl {
+                await cacheControllable?.remove(itemId: item.id)
+                fileUrlDataController?.removeBookmarks(fileId: fileUrl.fileId)
+            }
+
+            // Reset internal state
+            itemDataModel.resetModel(id: item.id)
+        }
+        itemDataModel.publishContentWidgetSnapshot()
+        return true
     }
 
     @MainActor func save() async {

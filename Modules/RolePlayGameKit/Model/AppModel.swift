@@ -306,6 +306,8 @@ public enum DataResetOutcome: Sendable, Equatable {
     case completed
     /// Another import, repair or reset holds the data-mutation token; nothing was changed.
     case busy
+    /// The database rows could not all be deleted; no file was deleted.
+    case failed
 }
 
 // MARK: - Maintenance
@@ -355,14 +357,15 @@ extension AppModel {
     public func resetData() async -> DataResetOutcome {
         guard let mutationToken = beginExclusiveDataMutation() else { return .busy }
         let saveDeferral = beginSaveDeferral()
-        await adventureRoot.resetData()
+        let isEmptied = await adventureRoot.resetData()
         endSaveDeferral(saveDeferral)
         await save()
-        if !databaseModel.hasCloudKit {
+        // Rows that are left name files: they stay.
+        if isEmptied, !databaseModel.hasCloudKit {
             await appGroupFiles?.removeAllFiles()
         }
         endExclusiveDataMutation(mutationToken)
-        return .completed
+        return isEmptied ? .completed : .failed
     }
 
     /// The one-time migration of the local database: the files it references that an earlier

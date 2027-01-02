@@ -77,10 +77,11 @@ public extension ItemControllable {
         }
     }
 
-    /// The items outside `importedIds` that the import repair (`ConvertController`) can change:
-    /// the folder parent each imported item may be removed from, and the entry children whose
-    /// display state an un-grouping resets. Snapshotting only these keeps a rollback from
-    /// reverting unrelated items of the module. See CODE_AUDIT_Folder §3.6.
+    /// The items outside `importedIds` that the import repair (`repairFolders`,
+    /// `ConvertController`) can change: the folder parent each imported item may be removed from,
+    /// the folders that still list one that was moved, and the entry children whose display state
+    /// an un-grouping resets. Snapshotting only these keeps a rollback from reverting unrelated
+    /// items of the module. See CODE_AUDIT_Folder §3.6.
     @MainActor func externalImportRepairScope(importedIds: Set<UUID>) -> Set<UUID> {
         var scope: Set<UUID> = []
         for itemId in importedIds {
@@ -89,6 +90,12 @@ public extension ItemControllable {
                 scope.insert(parentId)
             }
             scope.formUnion(item.entries.map(\.childId))
+        }
+        // A moved item names its new folder only; the old one still lists it.
+        for itemId in itemDataModel.items {
+            guard let folder = itemSync(for: itemId, noGame: true), folder.isFolder,
+                  folder.entries.contains(where: { importedIds.contains($0.childId) }) else { continue }
+            scope.insert(itemId)
         }
         return scope.subtracting(importedIds).filter { itemSync(for: $0, noGame: true) != nil }
     }

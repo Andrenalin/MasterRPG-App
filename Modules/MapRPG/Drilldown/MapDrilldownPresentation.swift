@@ -52,6 +52,22 @@ struct MapDrilldownPresentation: ViewModifier {
                 case .cannotContinue: Text("This landscape was resized, so no map can be made to fit it.", bundle: .module)
                 }
             }
+            .alert(
+                Text("The map is in the Trash", bundle: .module),
+                isPresented: isTrashed,
+                presenting: model.trashedMap
+            ) { way in
+                Button(role: .cancel) {} label: {
+                    Text("Cancel", bundle: .module)
+                }
+                Button {
+                    Task { await model.restore(way) }
+                } label: {
+                    Text("Restore", bundle: .module)
+                }
+            } message: { _ in
+                Text("Restore it to go on in this direction.", bundle: .module)
+            }
     }
 
     private func open(_ request: MapDrilldownModel.Request) {
@@ -81,6 +97,10 @@ struct MapDrilldownPresentation: ViewModifier {
         } else {
             routeActions.routePage(.map, request.mapId, nil)
         }
+    }
+
+    private var isTrashed: Binding<Bool> {
+        Binding(get: { model.trashedMap != nil }, set: { if !$0 { model.trashedMap = nil } })
     }
 
     private var isFailed: Binding<Bool> {

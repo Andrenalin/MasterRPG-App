@@ -18960,6 +18960,38 @@
         }
       }
     },
+    "Restore" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederherstellen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กู้คืน"
+          }
+        }
+      }
+    },
+    "Restore it to go on in this direction." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle sie wieder her, um in diese Richtung weiterzugehen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "กู้คืนแผนที่เพื่อเดินทางต่อในทิศทางนี้"
+          }
+        }
+      }
+    },
     "Revive Pin" : {
       "localizations" : {
         "de" : {
@@ -23222,6 +23254,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "บันทึกแผนที่แล้ว แต่ไม่สามารถเขียนการผจญภัยของแผนที่ได้"
+          }
+        }
+      }
+    },
+    "The map is in the Trash" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Karte liegt im Papierkorb"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "แผนที่อยู่ในถังขยะ"
           }
         }
       }

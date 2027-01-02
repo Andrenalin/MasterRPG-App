@@ -2,6 +2,7 @@
 
 import CoreData
 import Foundation
+import PdfRPG
 import Testing
 
 @testable import CoreRPG
@@ -141,6 +142,20 @@ struct AppModelFileStorageTests {
         #expect(containers.exists(containers.iCloudFile))
     }
 
+    @Test("Reset keeps the files when the database rows cannot be deleted")
+    func failedResetKeepsFiles() async throws {
+        let containers = try Containers()
+        defer { containers.remove() }
+        let appModel = try appModelWithPdf()
+        appModel.appGroupFiles = containers.store()
+        appModel.pdfRoot.itemControllable.itemDataModel.dataController = UndeletablePersistence()
+
+        let outcome = await reset(appModel)
+
+        #expect(outcome == .failed)
+        #expect(containers.exists(containers.appGroupFile))
+    }
+
     @Test("Reset with the iCloud database deletes no file")
     func resetInICloudKeepsFiles() async throws {
         let containers = try Containers()
@@ -155,4 +170,20 @@ struct AppModelFileStorageTests {
         #expect(containers.exists(containers.appGroupFile))
         #expect(containers.exists(containers.iCloudFile))
     }
+}
+
+/// A database whose rows cannot be deleted.
+private struct UndeletablePersistence: DataPersistenceControllable {
+    private struct Failure: Error {}
+
+    func fetch(id: UUID) async throws -> ModelType? { nil }
+    func fetchAll() async throws -> [any ModelType] { [] }
+    func fetchIds() async throws -> [UUID] { [] }
+    func delete(id: UUID) async throws { throw Failure() }
+    func batchDelete(ids: [UUID]) async throws { throw Failure() }
+    @MainActor func replaceSync(id: UUID, with viewModel: any ModelType) throws {}
+    func replace(id: UUID, with viewModel: any ModelType) async throws {}
+    func save() async throws {}
+    func flushPendingOperations() async throws {}
+    func removePendingOperations(for id: UUID) async {}
 }

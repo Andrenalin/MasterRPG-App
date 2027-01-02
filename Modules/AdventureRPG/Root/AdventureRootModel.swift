@@ -297,18 +297,26 @@ extension AdventureRootModel: RootExportControllable {
 
 @MainActor
 extension AdventureRootModel {
-    public func resetData() async {
-        await itemController.resetData()
+    /// Empties the database, module by module, then the links and tags.
+    ///
+    /// - Returns: `false` when a module's rows could not be deleted. It stops there, so that what
+    ///   is left keeps its links and tags.
+    @discardableResult
+    public func resetData() async -> Bool {
+        guard await itemController.resetData() else { return false }
         for root in siblingModuleRoots {
-            await root.itemControllable.resetData()
+            guard await root.itemControllable.resetData() else { return false }
         }
         // The generator has its own store and is not a sibling root; "Reset Data" left its items
         // behind while every other module was empty. See CODE_AUDIT_29 §5.12.
         #if !os(tvOS)
-        await generatorRoot?.itemControllable.resetData()
+        if let generatorRoot {
+            guard await generatorRoot.itemControllable.resetData() else { return false }
+        }
         #endif
         await linkRegisterController.resetData()
         await searchModel.tagController.resetData()
+        return true
     }
 
     @Sendable public func save() async {

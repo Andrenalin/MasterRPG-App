@@ -7184,24 +7184,6 @@
         }
       }
     },
-    "Remove All" : {
-      "comment" : "Menu item: remove the cached copy of every linked remote file.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle entfernen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ลบทั้งหมด"
-          }
-        }
-      }
-    },
     "Remove All Caches" : {
       "localizations" : {
         "de" : {

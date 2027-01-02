@@ -72,6 +72,8 @@ public final class MapDrilldownModel {
     var picking: Picking?
     var request: Request?
     var failure: Failure?
+    /// The way to a neighbour that is in the trash, offered to be restored.
+    var trashedMap: Request?
     /// The frames of the map the view shows, with the maps linked to them.
     var areas: [Area] = []
     @ObservationIgnored var areasMapId: UUID?
@@ -364,6 +366,11 @@ public final class MapDrilldownModel {
             request = Request(mapId: target, pins: pins)
             return
         }
+        // Neighbours are found by id: a new map would be written over the one in the trash.
+        if await isTaken(target) {
+            trashedMap = Request(mapId: target, pins: pins)
+            return
+        }
 #if os(tvOS)
         failure = .missing
 #else
@@ -390,6 +397,19 @@ public final class MapDrilldownModel {
             settings: beside.settings, origin: .beside(beside.source), language: MapDrilldownSources.language(of: map)
         )
 #endif
+    }
+
+    /// Brings a map back from the trash and takes the way to it.
+    func restore(_ way: Request) async {
+        guard let root else { return }
+        trashedMap = nil
+        root.editController.restore(itemId: way.mapId, forceSave: true)
+        await root.itemController.save()
+        guard await exists(way.mapId) else {
+            failure = .missing
+            return
+        }
+        request = way
     }
 
     /// The map "back" leads to from `map`: the one the way came from, else the one it was made or first linked from.

@@ -233,6 +233,13 @@ public struct SettingsView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                     }
                     .foregroundStyle(.orange)
+                case .failed:
+                    Label {
+                        Text("The data could not be reset. Your files were kept.", bundle: .module)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                    }
+                    .foregroundStyle(.red)
                 case nil:
                     Text("Be careful, this removes all data and resets the database.", bundle: .module)
                 }

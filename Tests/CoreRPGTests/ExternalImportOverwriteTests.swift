@@ -118,6 +118,39 @@ extension ExternalImportTests {
         #expect(try !holdsFile("new \(id)", in: root))
     }
 
+    @Test("A failed save lists a moved item in its old folder again", arguments: [false, true])
+    func failedReplaceKeepsTheOldFolder(toOtherFolder: Bool) async throws {
+        let root = PhotoRootModel.testRoot()
+        let oldFolderId = UUID()
+        let newFolderId = UUID()
+        let childId = UUID()
+        let controller = root.itemController
+        controller.replace(
+            model: PhotoModel(id: oldFolderId, name: "Old folder", category: .folder, entries: [.newChild(id: childId)]),
+            isInsert: true, forceSave: true
+        )
+        controller.replace(model: PhotoModel(id: newFolderId, name: "New folder", category: .folder), isInsert: true, forceSave: true)
+        controller.replace(
+            model: PhotoModel(id: childId, name: "Arrow", category: .entry, parentId: oldFolderId), isInsert: true, forceSave: true
+        )
+        let moved = ExternalImportBatchItem(
+            id: childId, module: .photo, name: "Arrow",
+            model: PhotoModel(id: childId, name: "Arrow", category: .entry, parentId: toOtherFolder ? newFolderId : nil),
+            provenance: Self.provenance
+        )
+        let saves = OverwriteSaveCount()
+
+        await #expect(throws: Failure.self) {
+            try await commit([moved], into: root) {
+                if await saves.next() == 1 { throw Failure() }
+            }
+        }
+
+        #expect(try photo(childId, in: root).parentId == oldFolderId)
+        #expect(try photo(oldFolderId, in: root).entries.map(\.childId) == [childId])
+        #expect(try photo(newFolderId, in: root).entries.isEmpty)
+    }
+
     @Test("A replaced file goes away, unless another item uses it")
     func sharedSupersededFileSurvives() async throws {
         let root = PhotoRootModel.testRoot()

@@ -253,6 +253,37 @@ struct MapWizardModelTests {
         #expect(sut.request?.mapId == target)
     }
 
+    @Test("A neighbour in the trash is not written over: it is offered to be restored")
+    func continuingTowardATrashedMap() async throws {
+        let root = MapRootModel.previewFixture(models: [])
+        let map = try await landscape(in: root)
+        let sut = MapDrilldownModel(root: root)
+        let target = MapDrilldown.mapId(toward: .east, from: map)
+
+        await sut.continueLandscape(toward: .east, from: map, isGame: false)
+        sut.landscapeWizard.writer = .none
+        await sut.landscapeWizard.waitForPreview()
+        sut.landscapeWizard.create()
+        await sut.landscapeWizard.task?.value
+        #expect(sut.landscapeWizard.phase == .finished(target))
+        root.editController.markForDeletion(itemId: target, forceSave: true)
+
+        // Another view, as after the map's wizard is closed: a finished one would not start again.
+        let again = MapDrilldownModel(root: root)
+        await again.continueLandscape(toward: .east, from: map, isGame: false)
+
+        #expect(again.landscapeWizard.phase != .asking)
+        #expect(again.request == nil)
+        let way = try #require(again.trashedMap)
+        #expect(way.mapId == target)
+
+        await again.restore(way)
+
+        #expect(again.request?.mapId == target)
+        #expect(again.trashedMap == nil)
+        #expect(root.itemController.itemSync(for: target, noGame: true)?.isHidden == false)
+    }
+
     @Test("A long press on something that opens nothing is left to focus it")
     func longPressOpensNothing() async throws {
         let root = MapRootModel.previewFixture(models: [])
