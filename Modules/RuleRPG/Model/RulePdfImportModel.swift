@@ -146,6 +146,19 @@ final class RulePdfImportModel {
         templateId = itemId
     }
 
+    /// The PDF of a filled character sheet the monsters are grouped like, where there is no template.
+    private(set) var sheetId: UUID?
+
+    /// The name of the chosen character sheet; empty when none is chosen.
+    var sheetName: String {
+        sheetId.map { steps.title($0) } ?? ""
+    }
+
+    /// Chooses the character sheet (`nil` takes the choice back).
+    func chooseSheet(_ pdfId: UUID?) {
+        sheetId = pdfId
+    }
+
     /// Shows a Rule in the app: set by the list that started the flow, since a window has no way to route.
     var openRule: (@MainActor (UUID) -> Void)?
     private var pendingRuleId: UUID?
@@ -270,6 +283,7 @@ final class RulePdfImportModel {
         flowId = UUID()
         resetRun()
         templateId = nil
+        sheetId = nil
         phase = .choosing
     }
 
@@ -451,6 +465,7 @@ final class RulePdfImportModel {
         content.makesTables = PdfImportSelection.ruleTables.isOn
         content.makesCharacters = PdfImportSelection.ruleCharacters.isOn
         content.templateId = templateId
+        content.sheetId = sheetId
         try Task.checkCancellation()
         try Self.requireText(content)
         guard run.isCurrent(id) else { return }

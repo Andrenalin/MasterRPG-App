@@ -5,6 +5,7 @@
 import CoreRPG
 import Foundation
 import GeneratorRPG
+import OSLog
 import PdfRPG
 import PhotoRPG
 
@@ -69,12 +70,13 @@ extension CharacterRootModel {
     /// - Parameter templateId: the reference Character the entries of the stat blocks are put into (see `templated`); none by default.
     /// - Parameter groupsEntries: without a reference Character the values are put into groups, as those of a sheet are.
     /// - Parameter systemFolder: the folder of the game system the creatures are of (see `saveStatBlocks`).
+    /// - Parameter sheetId: without a reference Character, the character sheet PDF the values are grouped like.
     @MainActor
     func saveImportedCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil, groupsEntries: Bool = false, systemFolder: String? = nil,
-        filesPhotos: Bool = true, progress: AdventurePdfProgressHandler? = nil
+        _ content: PdfCreatureContent, templateId: UUID? = nil, sheetId: UUID? = nil, groupsEntries: Bool = false,
+        systemFolder: String? = nil, filesPhotos: Bool = true, progress: AdventurePdfProgressHandler? = nil
     ) async -> CreaturePdfImportOutcome? {
-        let content = await templated(content, with: templateId, groupsEntries: groupsEntries)
+        let content = await templated(content, with: templateId, sheetId: sheetId, groupsEntries: groupsEntries)
         let blocks = Self.statBlocks(of: content)
         let saved = await saveStatBlocks(
             blocks, folderName: content.name, reuses: content.reusesExisting, systemFolder: systemFolder, progress: progress
@@ -108,10 +110,12 @@ extension CharacterRootModel {
     /// can link it.
     @MainActor
     public func importPdfCreatures(
-        _ content: PdfCreatureContent, templateId: UUID? = nil, groupsEntries: Bool = false, systemFolder: String? = nil
+        _ content: PdfCreatureContent, templateId: UUID? = nil, sheetId: UUID? = nil, groupsEntries: Bool = false,
+        systemFolder: String? = nil
     ) async -> [Int: CharacterPdfImportedCreature] {
         let outcome = await saveImportedCreatures(
-            content, templateId: templateId, groupsEntries: groupsEntries, systemFolder: systemFolder, filesPhotos: false
+            content, templateId: templateId, sheetId: sheetId, groupsEntries: groupsEntries, systemFolder: systemFolder,
+            filesPhotos: false
         )
         return Dictionary((outcome?.creatures ?? []).map { ($0.segmentIndex, $0) }, uniquingKeysWith: { first, _ in first })
     }
@@ -140,19 +144,32 @@ extension CharacterRootModel {
 
     /// `content` with the entries of each stat block put into the structure of the reference Character `templateId`, by the
     /// code of "New Character from PDF" (see `AdventureStatBlockTemplate`). Without a template (none chosen, gone, or without
-    /// entries) they are put into groups with `groupsEntries`, else they stay as they were read.
+    /// entries) they are put into groups with `groupsEntries`, those of the character sheet `sheetId` where it has them;
+    /// else they stay as they were read.
     @MainActor
-    func templated(_ content: PdfCreatureContent, with templateId: UUID?, groupsEntries: Bool = false) async -> PdfCreatureContent {
+    func templated(
+        _ content: PdfCreatureContent, with templateId: UUID?, sheetId: UUID? = nil, groupsEntries: Bool = false
+    ) async -> PdfCreatureContent {
         let template = importTemplate(referenceId: templateId).flatMap { $0.entryCount > 0 ? $0 : nil }
         guard !content.creatures.isEmpty, template != nil || groupsEntries else { return content }
         let tableLookup = CharacterTableImportLookup(tableRoot: tableRoot)
         let diceLookup = CharacterDiceImportLookup(diceRoot: diceRoot)
+        var layout: CharacterTemplate?
+        if template == nil, let sheetId {
+            do {
+                layout = try await characterSheetLayout(pdfId: sheetId)
+            } catch {
+                Logger(subsystem: "CharacterRPG", category: "CreaturePdfImport")
+                    .notice("The character sheet could not be read: \(error.localizedDescription, privacy: .private)")
+            }
+        }
         var templated = content
         for index in templated.creatures.indices {
             let creature = templated.creatures[index]
-            templated.creatures[index].result = await AdventureStatBlockTemplate.result(
+            let result = await AdventureStatBlockTemplate.result(
                 for: creature, template: template, tableLookup: tableLookup, diceLookup: diceLookup
             )
+            templated.creatures[index].result = layout.map(result.grouped(like:)) ?? result
         }
         return templated
     }

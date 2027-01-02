@@ -24,6 +24,8 @@ final class CharacterRuleTableImportModel {
     private let tables: [CharacterRuleTableChoice]
     private let steps: CharacterRuleListSteps
     private var rows: [CharacterRuleRun.Row] = []
+    /// What the Rules choose, by which a short class name gets its value and full name.
+    @ObservationIgnored var classOptions: [CharacterRuleListFill.ClassOption] = []
 
     var tableId: UUID? {
         didSet {
@@ -47,8 +49,12 @@ final class CharacterRuleTableImportModel {
         rows = table.map(CharacterRuleRun.rows) ?? []
         tableName = table?.name ?? ""
         let valueName = String(localized: "Class", bundle: .module)
-        classes = CharacterRuleListFill.classNames(in: rows).map {
-            CharacterRuleListFill.ClassName(short: $0, valueName: valueName, value: $0)
+        // "KRI" is written as the class the Rules choose ("Krieger"): a Character holds that.
+        classes = CharacterRuleListFill.classNames(in: rows).map { short in
+            let found = CharacterRuleListFill.option(for: short, among: classOptions)
+            return CharacterRuleListFill.ClassName(
+                short: short, valueName: found?.name ?? valueName, value: found?.value ?? short
+            )
         }
         // A field the user added stays when another Table is chosen.
         fields = CharacterRuleTableScan.fields(of: rows, classes: classes) + fields.filter(\.isOwn)

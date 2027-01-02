@@ -184,6 +184,9 @@ struct CharacterRuleCreateFixTests {
         let character = try #require(model.createdId.flatMap { root.itemController.itemSync(for: $0) })
         #expect(character.entries.first { $0.name == "Talent" }?.value == "Parade")
         let force = try #require(character.entries.first { $0.name == "Wucht" })
+        // The formula links the Character's level: there is no entry "Stufe".
+        #expect(character.level == 2)
+        #expect(!character.entries.contains { $0.name == "Stufe" })
         #expect(root.linkController.calculate(entry: force) == "10")
     }
 }

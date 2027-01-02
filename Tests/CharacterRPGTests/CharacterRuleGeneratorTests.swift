@@ -154,7 +154,9 @@ struct CharacterRuleRunTests {
         let combat = ["lebenskraft", "abwehr", "initiative", "laufen", "schlagen", "schießen", "zaubern", "zielzauber"].map { values[$0] }
         #expect(combat == ["18", "8", "6", "4", "6", "10", "11", "12"])
         #expect(values["pa"] == "0")
-        #expect(values["stufe"] == "0")
+        // The level is the Character's own, no value of the sheet.
+        #expect(values["stufe"] == nil)
+        #expect(!sheet.fields.contains { $0.id == "stufe" })
     }
 }
 
@@ -245,7 +247,7 @@ struct CharacterRuleCreateTests {
         #expect(provider.rule.steps[0].text == "Verteile die Punkte.")
         #expect(provider.rule.steps[0].step == RuleStep(kind: .set, name: "Stufe", expression: "1"))
         #expect(model.hasActions)
-        #expect(model.values["stufe"] == "1")
+        #expect(model.values["stufe"] == nil)
     }
 }
 

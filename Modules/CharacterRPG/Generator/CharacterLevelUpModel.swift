@@ -92,6 +92,8 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     private let steps: CharacterLevelUpSteps
     /// The rows of the Tables of the Rule, by their links.
     private var rows: [String: [CharacterRuleRun.Row]] = [:]
+    /// The value of the Character a short form of the Rules stands for ("kör" for "körper"), both in lower case.
+    private var aliases: [String: String] = [:]
     private var random = SystemRandomNumberGenerator()
     private var task: Task<Void, Never>?
 
@@ -195,18 +197,38 @@ final class CharacterLevelUpModel: CharacterRunEditing {
         let actions = CharacterRuleAction.actions(of: rule).compactMap { action in
             action.step.kind == .blueprint ? nil : action.at(level: reached)
         }
+        // The Rule the Character was made with names its classes: a level-up Rule restricts by them without choosing one.
+        let creation = steps.creationRules().first { character.ruleIds.contains($0.id) }.flatMap { steps.rule($0.id) }
+        let context = creation.map(CharacterRuleAction.actions(of:)) ?? []
+        let tables = (creation.map(steps.tables) ?? []) + steps.tables(rule)
         rows = Dictionary(
-            steps.tables(rule).map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
+            tables.map { ($0.link, CharacterRuleRun.rows(of: $0)) }, uniquingKeysWith: { first, _ in first }
         )
         // A condition of a step looks at the level that is reached.
         var base = character.values
-        for name in CharacterRuleComposer.levelNames where base[name] != nil { base[name] = String(newLevel) }
+        for name in CharacterRuleComposer.levelNames { base[name] = String(newLevel) }
         // A calculated entry is one the Character has: a list does not offer it as new.
         for name in character.formulas where base[name] == nil { base[name] = "" }
-        var new = CharacterRuleRun(actions: actions, tables: rows, base: base)
+        let shortForms = Self.names(in: actions).filter {
+            $0.count <= 4 && $0 == $0.uppercased() && character.names[$0.lowercased()] == nil
+        }
+        aliases = CharacterRuleSheet.fullNames(of: shortForms, among: Array(character.names.values))
+            .mapValues { $0.lowercased() }
+        for (short, full) in aliases { base[short] = base[full] }
+        var new = CharacterRuleRun(actions: actions, tables: rows, base: base, context: context)
         if let run { new.keepLocks(of: run) }
         new.rollAll(using: &random)
         run = new
+    }
+
+    /// Every value the steps name.
+    private static func names(in actions: [CharacterRuleAction]) -> [String] {
+        actions.flatMap { action in
+            let step = action.step
+            let calculated = step.kind == .blueprint ? [] : CharacterRuleSheet.names(in: step.expression)
+            return [step.name, step.countFrom, step.paidFrom] + step.options + step.costs.map(\.name)
+                + step.conditions.map(\.name) + calculated + names(in: action.substeps)
+        }
     }
 
     /// The names a Rule writes, for the values the Character has no entry for yet.
@@ -222,9 +244,19 @@ final class CharacterLevelUpModel: CharacterRunEditing {
     var changes: [CharacterLevelUpChange] {
         guard let character, let run else { return [] }
         var values = run.values
-        for name in CharacterRuleComposer.levelNames where values[name] != nil { values[name] = String(newLevel) }
+        // The level is the Character's own. Only an entry it already has for it is kept in step.
+        for name in CharacterRuleComposer.levelNames { values[name] = character.values[name] == nil ? nil : String(newLevel) }
+        // What the Rule wrote under a short form goes to the entry it stands for.
+        for (short, full) in aliases {
+            guard let value = values.removeValue(forKey: short), value != (character.values[full] ?? "") else { continue }
+            values[full] = value
+        }
         // A `set` gives a value, not an amount: a formula stays as it is.
-        let set = Set(run.items.compactMap { $0.action.step.kind == .set ? $0.action.step.name.lowercased() : nil })
+        let set = Set(run.items.compactMap { item -> String? in
+            guard item.action.step.kind == .set else { return nil }
+            let name = item.action.step.name.lowercased()
+            return aliases[name] ?? name
+        })
         let ruleNames = ruleNames
         let entryValues = Dictionary(run.entryValues.map { ($0.name.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
         return values.compactMap { key, new -> CharacterLevelUpChange? in

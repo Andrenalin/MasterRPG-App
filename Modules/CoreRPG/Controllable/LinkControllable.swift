@@ -352,6 +352,8 @@ public extension LinkControllable {
     @MainActor func validateLink(itemId: UUID, entryId: UUID? = nil) -> Bool {
         guard let item = itemControllable.itemSync(for: itemId) else { return false }
         if let entryId {
+            // The level of a Character is no entry of it.
+            if entryId == CharacterLevelLink.entryId, itemControllable.config.module == .value { return true }
             return item.entries.firstIndex(where: { $0.id == entryId }) != nil
         }
         return true

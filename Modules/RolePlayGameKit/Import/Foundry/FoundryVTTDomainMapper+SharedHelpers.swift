@@ -91,6 +91,38 @@ extension FoundryMappingState {
         ))
     }
 
+    /// Adds the values of a Rule made from a Foundry item to the library's Rules of its name, which then stand for it.
+    /// - Returns: the Rule that stands for the item; `nil` when no Rule of the library has its name, so the Rule of the
+    ///   item is made.
+    func mergeIntoLibrary(_ model: RuleModel, subtype: String, sourceId: String) -> UUID? {
+        let found = ruleMerge.merge(
+            name: model.name, subtype: subtype, description: model.description, entries: model.entries
+        )
+        guard let target = found.first else { return nil }
+        recordMapping(sourceId: sourceId, module: .rule, itemId: target.ruleId, entryId: target.entryId)
+        return target.ruleId
+    }
+
+    /// The library's Rules something was added to, as items of the import: they are saved like any other, on commit.
+    func emitMergedRules() {
+        for rule in ruleMerge.changed {
+            items.append(ExternalImportBatchItem(
+                id: rule.id,
+                module: .rule,
+                name: rule.name,
+                model: rule,
+                provenance: ExternalImportProvenance(
+                    source: provenance.source,
+                    sourceScopeId: provenance.sourceScopeId,
+                    packageIdentifier: packageIdentifier,
+                    documentIdentifier: "library:\(rule.id.uuidString.lowercased())",
+                    sourcePath: sourceUrl.lastPathComponent,
+                    sourceVersion: provenance.sourceVersion
+                )
+            ))
+        }
+    }
+
     func recordMapping(sourceId: String, module: NetworkModules, itemId: UUID, entryId: UUID? = nil) {
         mappingReferences[sourceId, default: []].insert(
             FoundryImportMappingReference(module: module, itemId: itemId, entryId: entryId)
@@ -150,7 +182,9 @@ extension FoundryMappingState {
                     : nil
             } else {
                 selectedCategories.contains(.rules) && package.rulePackage == nil
-                    ? Destination(module: .rule, itemId: stableId("\(document.id)#rule"))
+                    ? Destination(module: .rule, itemId: ruleMerge.targets(
+                        name: FoundryTextDecoder.decodedText(document.name), subtype: document.subtype ?? ""
+                    ).first?.ruleId ?? stableId("\(document.id)#rule"))
                     : nil
             }
         case .scene where selectedCategories.contains(.scenes):

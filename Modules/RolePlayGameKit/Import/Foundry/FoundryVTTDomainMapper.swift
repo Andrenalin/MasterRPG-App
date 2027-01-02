@@ -224,6 +224,7 @@ struct FoundryVTTDomainMapper {
         sourceUrl: URL,
         sourceScopeId: UUID,
         selectedCategories: Set<FoundryImportCategory> = FoundryImportCategory.privacySafeDefaults,
+        ruleMerge: FoundryRuleMerge? = nil,
         resourceLoader: @escaping FoundryResourceLoader
     ) async throws -> FoundryMappedImport {
         let state = FoundryMappingState(
@@ -233,6 +234,7 @@ struct FoundryVTTDomainMapper {
             selectedCategories: selectedCategories,
             resourceLoader: resourceLoader
         )
+        if let ruleMerge { state.ruleMerge = ruleMerge }
         return try await state.build()
     }
 }
@@ -279,6 +281,8 @@ final class FoundryMappingState {
     let packageIdentifier: String
     let provenance: ExternalImportProvenance
 
+    /// The Rules of the library a talent, spell, weapon or armor of the package adds to instead of making a second one.
+    var ruleMerge = FoundryRuleMerge()
     var items: [ExternalImportBatchItem] = []
     var emittedItems: Set<DestinationKey> = []
     var mappingReferences: [String: Set<FoundryImportMappingReference>] = [:]
@@ -383,6 +387,7 @@ final class FoundryMappingState {
             warnings.append(String(localized: "User documents and common ownership identifiers were excluded from the RuleRPG source archive.", bundle: .module))
         }
         warnings.append(contentsOf: package.diagnostics.map(\.message))
+        emitMergedRules()
         let batch = ExternalImportBatch(
             id: stableId("batch"),
             title: packageName,

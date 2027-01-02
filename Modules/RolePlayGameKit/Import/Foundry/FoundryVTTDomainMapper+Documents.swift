@@ -134,7 +134,9 @@ extension FoundryMappingState {
             model,
             descriptionHTML: filteredDocument.descriptionHTML
         )
-        add(model, module: .rule, sourceId: document.id)
+        if mergeIntoLibrary(model, subtype: filteredDocument.subtype ?? "", sourceId: document.id) == nil {
+            add(model, module: .rule, sourceId: document.id)
+        }
     }
 
     func mapRollTable(_ document: FoundryDocument) {

@@ -328,6 +328,10 @@ extension ValueModel: nonisolated ItemDataAccessible {
 
     public subscript(id: UUID) -> ValueEntryModel {
         get {
+            // A formula that names the level links to the Character itself: there is no entry for it.
+            if id == CharacterLevelLink.entryId {
+                return ValueEntryModel(id: id, name: String(localized: "Level", bundle: .module), type: .number, value: String(level))
+            }
             guard let index = entries.firstIndex(where: { $0.id == id }) else { return .empty(id) }
             return entries[index]
         }

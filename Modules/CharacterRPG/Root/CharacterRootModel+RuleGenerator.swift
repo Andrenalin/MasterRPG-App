@@ -25,7 +25,10 @@ extension CharacterRootModel {
             create: { [weak self] result in await self?.createCharacter(from: result) },
             levelUpRules: { [weak self] in self?.ruleProvider?.levelUpRules() ?? [] },
             allTables: { [weak self] in self?.tableChoices() ?? [] },
-            allLists: { [weak self] in self?.listChoices() ?? [] }
+            allLists: { [weak self] in self?.listChoices() ?? [] },
+            sheetLayout: { [weak self] pdfId in
+                try await self?.characterSheetLayout(pdfId: pdfId) ?? CharacterTemplate(sections: [])
+            }
         )
     }
 
@@ -95,7 +98,8 @@ extension CharacterRootModel {
         var text = ValueEntryModel.baseText(of: entry.value)
         for link in links {
             let target = models.lazy.flatMap(\.entries).first { $0.id == link.entryId }
-            text = text.replacing(link.originalMarkDown, with: target.map(Self.ruleName) ?? "0")
+            let name = link.entryId == CharacterLevelLink.entryId ? link.name : target.map(Self.ruleName) ?? "0"
+            text = text.replacing(link.originalMarkDown, with: name)
         }
         return text
     }
@@ -169,7 +173,7 @@ extension CharacterRootModel {
         try Task.checkCancellation()
 
         let sheet = composed.sheet
-        let leveled = CharacterRuleComposer.leveled(composed.run.values, of: sheet, level: level)
+        let leveled = CharacterRuleComposer.leveled(composed.run.values, level: level)
         let additions = composed.run.additions
         let values = sheet.values(from: leveled.values, additions: additions)
 
@@ -265,11 +269,8 @@ extension CharacterRootModel {
     /// Saves a new blueprint with the entries of `sheet` and names it in the Rule.
     @MainActor
     private func makeBlueprint(from sheet: CharacterRuleSheet, ruleName: String, ruleId: UUID) -> UUID {
-        let model = sheet.blueprint(named: String(localized: "\(ruleName) – Blueprint", bundle: .module))
-        var models = [model]
-        for group in sheet.groups {
-            Self.addGroup(named: group, id: UUID(), entryId: UUID(), to: &models)
-        }
+        let models = sheet.blueprint(named: String(localized: "\(ruleName) – Blueprint", bundle: .module))
+        let model = models[0]
         for group in models.dropFirst() {
             itemController.replaceImportedModel(model: group, isInsert: true, forceSave: true)
         }

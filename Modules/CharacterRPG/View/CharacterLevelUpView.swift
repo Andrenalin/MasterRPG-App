@@ -16,6 +16,9 @@ struct CharacterLevelUpView: View {
             Form {
                 CharacterLevelUpRuleSection(model: model)
                 if model.hasActions, let run = model.run {
+                    if run.hasPaidChoices {
+                        CharacterRunPriceSection(model: model, run: run)
+                    }
                     ForEach(run.activeSlots) { slot in
                         CharacterGeneratorSlotSection(model: model, run: run, slot: slot)
                     }

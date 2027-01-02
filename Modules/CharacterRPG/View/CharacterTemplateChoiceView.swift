@@ -26,7 +26,10 @@ public struct CharacterTemplateChoiceView: View {
 
     public var body: some View {
         VStack {
-            CharacterTemplateRow(name: name, onChoose: { isChoosing = true }, onClear: { onChoose(nil) })
+            CharacterTemplateRow(
+                name: name, label: Text("Template", bundle: .module), removeLabel: Text("Remove Template", bundle: .module),
+                onChoose: { isChoosing = true }, onClear: { onChoose(nil) }
+            )
             Text(
                 "The Characters made from stat blocks are read into the structure of the Character you choose: its entry names, groups, links and dice, as in New Character from PDF.",
                 bundle: .module
@@ -47,9 +50,56 @@ public struct CharacterTemplateChoiceView: View {
     }
 }
 
-/// The template: its name (or "None") opens the choice, the button next to it takes the choice back.
+/// The filled character sheet among the PDFs whose groups the Characters made from stat blocks get, where there is no
+/// reference Character.
+public struct CharacterSheetChoiceView: View {
+    /// - Parameters:
+    ///   - name: the name of the chosen PDF, empty when none is chosen.
+    ///   - onChoose: the chosen PDF, or `nil` when the choice is taken back.
+    public init(root: CharacterRootModel, name: String, onChoose: @escaping (UUID?) -> Void) {
+        self.root = root
+        self.name = name
+        self.onChoose = onChoose
+    }
+
+    private let root: CharacterRootModel
+    private let name: String
+    private let onChoose: (UUID?) -> Void
+
+    @State private var isChoosing = false
+
+    public var body: some View {
+        CharacterTemplateRow(
+            name: name, label: Text("Character Sheet", bundle: .module),
+            removeLabel: Text("Remove Character Sheet", bundle: .module),
+            onChoose: { isChoosing = true }, onClear: { onChoose(nil) }
+        )
+        .sizedSheet(isPresented: $isChoosing, idealSize: .pickerSheet) {
+            ManagedNavigationStack(name: "CharacterSheetPicker") {
+                CharacterRuleSheetList(characterRoot: root) { pdfId in
+                    onChoose(pdfId)
+                    isChoosing = false
+                }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel) {
+                            isChoosing = false
+                        } label: {
+                            Image(systemName: "xmark.circle")
+                        }
+                        .accessibilityLabel(Text("Cancel", bundle: .module))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A choice: its name (or "None") opens it, the button next to it takes it back.
 private struct CharacterTemplateRow: View {
     let name: String
+    let label: Text
+    let removeLabel: Text
     let onChoose: () -> Void
     let onClear: () -> Void
 
@@ -72,11 +122,11 @@ private struct CharacterTemplateRow: View {
                         Image(systemName: "xmark.circle.fill")
                     }
                     .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Remove Template", bundle: .module))
+                    .accessibilityLabel(removeLabel)
                 }
             }
         } label: {
-            Text("Template", bundle: .module)
+            label
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

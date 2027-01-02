@@ -100,12 +100,9 @@ extension FoundryMappingState {
                     parentId: parentId
                 )
                 prepareRuleProjection(model, from: rule)
-                add(model, module: .rule, sourceId: rule.id)
-                recordRuleAliases(
-                    rule,
-                    systemId: rulePackage.manifest.id,
-                    itemId: scopedRuleId
-                )
+                let libraryId = mergeIntoLibrary(model, subtype: rule.subtype, sourceId: rule.id)
+                if libraryId == nil { add(model, module: .rule, sourceId: rule.id) }
+                recordRuleAliases(rule, systemId: rulePackage.manifest.id, itemId: libraryId ?? scopedRuleId)
             }
         }
     }

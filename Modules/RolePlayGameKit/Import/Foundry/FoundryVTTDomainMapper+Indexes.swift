@@ -107,9 +107,12 @@ extension FoundryMappingState {
                 try await cooperativeCheckpoint()
                 for rule in compendium.rules {
                     try await cooperativeCheckpoint()
+                    let merged = ruleMerge.targets(
+                        name: FoundryTextDecoder.decodedText(rule.name), subtype: rule.subtype
+                    ).first
                     let destination = Destination(
                         module: .rule,
-                        itemId: stableId("rule#\(rule.id)")
+                        itemId: merged?.ruleId ?? stableId("rule#\(rule.id)")
                     )
                     for alias in foundryRuleAliases(
                         rule,

@@ -7,6 +7,7 @@ import SwiftUI
 
 /// Presents "New Character from Rule" as a sheet, and goes to the Character once it is made.
 struct CharacterGeneratorPresentationModifier: ViewModifier {
+    let root: CharacterRootModel
     let model: CharacterGeneratorModel
 
     @Environment(\.routeActions) private var routeActions
@@ -20,16 +21,16 @@ struct CharacterGeneratorPresentationModifier: ViewModifier {
                     if let id = model.createdId { routeActions.routePage(.value, id, nil) }
                 }
             ) {
-                CharacterGeneratorView(model: model)
+                CharacterGeneratorView(characterRoot: root, model: model)
             }
     }
 }
 
 extension View {
     @ViewBuilder
-    func characterGeneratorPresentation(model: CharacterGeneratorModel?) -> some View {
+    func characterGeneratorPresentation(root: CharacterRootModel, model: CharacterGeneratorModel?) -> some View {
         if let model {
-            modifier(CharacterGeneratorPresentationModifier(model: model))
+            modifier(CharacterGeneratorPresentationModifier(root: root, model: model))
         } else {
             self
         }

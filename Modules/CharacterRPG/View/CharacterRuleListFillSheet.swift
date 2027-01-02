@@ -303,13 +303,41 @@ extension CharacterRootModel {
     /// `nil` without the module that hands in the Rules.
     @MainActor
     func listFillModel(for ruleId: UUID) -> CharacterRuleListFillModel? {
-        listSteps().map { CharacterRuleListFillModel(ruleId: ruleId, tables: tableChoices(), steps: $0) }
+        listSteps().map { steps in
+            let model = CharacterRuleListFillModel(ruleId: ruleId, tables: tableChoices(), steps: steps)
+            model.classOptions = classOptions()
+            return model
+        }
     }
 
     /// `nil` without the module that hands in the Rules.
     @MainActor
     func listImportModel() -> CharacterRuleTableImportModel? {
-        listSteps().map { CharacterRuleTableImportModel(tables: tableChoices(), steps: $0) }
+        listSteps().map { steps in
+            let model = CharacterRuleTableImportModel(tables: tableChoices(), steps: steps)
+            model.classOptions = classOptions()
+            return model
+        }
+    }
+
+    /// The classes, schools and peoples the creation and level-up Rules choose.
+    @MainActor
+    private func classOptions() -> [CharacterRuleListFill.ClassOption] {
+        guard let ruleProvider else { return [] }
+        return classOptions(of: (ruleProvider.creationRules() + ruleProvider.levelUpRules())
+            .compactMap { ruleProvider.creationRule($0.id) })
+    }
+
+    @MainActor
+    func classOptions(of rules: [CharacterCreationRule]) -> [CharacterRuleListFill.ClassOption] {
+        rules.flatMap { rule in
+            let tables = ruleTables(of: rule)
+            return CharacterRuleSheetRewrite.classOptions(of: rule.steps) { link in
+                let key = CharacterRuleTable.key(of: link)
+                return tables.first { CharacterRuleTable.key(of: $0.link) == key }
+                    .map { CharacterRuleRun.rows(of: $0).map { $0.value.withoutLink() } } ?? []
+            }
+        }
     }
 
     @MainActor

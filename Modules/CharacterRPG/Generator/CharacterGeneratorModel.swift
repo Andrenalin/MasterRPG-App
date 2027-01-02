@@ -28,6 +28,8 @@ struct CharacterGeneratorSteps {
     var allTables: @MainActor () -> [CharacterRuleTableChoice] = { [] }
     /// The list Rules, for the step editor.
     var allLists: @MainActor () -> [CharacterRuleTableChoice] = { [] }
+    /// The groups of a character sheet among the PDFs, with the names of their values.
+    var sheetLayout: @MainActor (UUID) async throws -> CharacterTemplate = { _ in CharacterTemplate(sections: []) }
     /// What a model prefers for a Character of a concept.
     var advise: @MainActor (CharacterAdvisor.Request, AdventureWriterModel) async throws -> CharacterAdvice = {
         try await CharacterAdvisor.advise($0, model: $1)
@@ -79,6 +81,10 @@ extension CharacterRunEditing {
     func toggleLock(_ slotId: String) {
         editRun { run, _ in run.setLocked(!run.locked.contains(slotId), slot: slotId) }
     }
+
+    func setIgnoresPrices(_ ignores: Bool) {
+        editRun { run, random in run.setIgnoresPrices(ignores, using: &random) }
+    }
 }
 
 /// The screen of "New Character from Rule": the Rule, its steps, and the run that is shown until it is saved.
@@ -115,6 +121,11 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     /// The Rule is being read into steps.
     private(set) var isReading = false
     private(set) var isCreating = false
+    /// The character sheet the values are grouped like, for a Rule without a Blueprint.
+    private(set) var sheetName = ""
+    private(set) var isReadingSheet = false
+    private var sheetLayout: CharacterTemplate?
+    private var sheetTask: Task<Void, Never>?
     var failure: String?
     /// The Character that was made, for the screen to go to.
     private(set) var createdId: UUID?
@@ -160,18 +171,53 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     /// The entries of the Character: those of the blueprint, else those the steps give.
     var sheet: CharacterRuleSheet {
         guard let run else { return CharacterRuleSheet(actions: []) }
-        return CharacterRuleComposer.sheet(of: run, blueprint: blueprintSheet, rows: rows)
+        let sheet = CharacterRuleComposer.sheet(of: run, blueprint: blueprintSheet, rows: rows)
+        guard takesSheet, let sheetLayout else { return sheet }
+        return sheet.grouped(like: sheetLayout)
+    }
+
+    /// Only a Rule without a Blueprint is grouped like a character sheet: a Blueprint has its own groups.
+    var takesSheet: Bool {
+        hasActions && blueprintSheet == nil
+    }
+
+    /// Groups the values like the character sheet `pdfId`.
+    func chooseSheet(_ pdfId: UUID, named name: String) {
+        sheetTask?.cancel()
+        isReadingSheet = true
+        sheetTask = Task { [weak self] in
+            guard let read = self?.steps.sheetLayout else { return }
+            do {
+                let layout = try await read(pdfId)
+                guard let self, !Task.isCancelled else { return }
+                isReadingSheet = false
+                if layout.sections.allSatisfy(\.title.isEmpty) {
+                    failure = String(localized: "No groups could be read from this character sheet.", bundle: .module)
+                } else {
+                    sheetLayout = layout
+                    sheetName = name
+                }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                isReadingSheet = false
+                if !(error is CancellationError) { failure = error.localizedDescription }
+            }
+        }
+    }
+
+    /// The character sheet under way, for tests to wait for.
+    func waitForSheet() async {
+        await sheetTask?.value
     }
 
     /// The values of the Character as it would be saved, the calculated ones included.
     var values: [String: String] {
-        let sheet = sheet
-        return sheet.values(from: leveled(sheet).values, additions: run?.additions ?? [:])
+        sheet.values(from: leveled.values, additions: run?.additions ?? [:])
     }
 
     /// The values of the run and the level of the Character they give.
-    private func leveled(_ sheet: CharacterRuleSheet) -> (values: [String: String], level: Int) {
-        CharacterRuleComposer.leveled(run?.values ?? [:], of: sheet, level: level)
+    private var leveled: (values: [String: String], level: Int) {
+        CharacterRuleComposer.leveled(run?.values ?? [:], level: level)
     }
 
     func begin() {
@@ -441,7 +487,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
     // MARK: - Save
 
     func create() {
-        guard !isCreating, hasActions, let run, let ruleId, let rule = rules.first(where: { $0.id == ruleId }) else { return }
+        guard !isCreating, !isReadingSheet, hasActions, let run, let ruleId,
+              let rule = rules.first(where: { $0.id == ruleId }) else { return }
         isCreating = true
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let sheet = sheet
@@ -453,7 +500,7 @@ final class CharacterGeneratorModel: CharacterRunEditing {
             values: values,
             additions: run.additions,
             blueprintLink: blueprintLink,
-            level: leveled(sheet).level,
+            level: leveled.level,
             description: story.trimmingCharacters(in: .whitespacesAndNewlines),
             tags: advice?.tags ?? []
         )
@@ -476,6 +523,8 @@ final class CharacterGeneratorModel: CharacterRunEditing {
         guard !isCreating else { return }
         cancelReading()
         cancelAdvice()
+        sheetTask?.cancel()
+        isReadingSheet = false
         isPresented = false
     }
 }

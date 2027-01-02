@@ -569,6 +569,86 @@
         }
       }
     },
+    "Remove Character Sheet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charakterbogen entfernen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำชีทตัวละครออก"
+          }
+        }
+      }
+    },
+    "Ignore Prices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preise ignorieren"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่คิดราคา"
+          }
+        }
+      }
+    },
+    "Weapons, armor and the like are chosen without paying for them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waffen, Rüstungen und Ähnliches werden gewählt, ohne dafür zu bezahlen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกอาวุธ เกราะ และของอื่นๆ ได้โดยไม่ต้องจ่ายเงิน"
+          }
+        }
+      }
+    },
+    "No groups could be read from this character sheet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus diesem Charakterbogen konnten keine Gruppen gelesen werden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถอ่านกลุ่มจากชีทตัวละครนี้ได้"
+          }
+        }
+      }
+    },
+    "The values are put into the groups of this character sheet. The Blueprint of the Rule keeps them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Werte werden in die Gruppen dieses Charakterbogens einsortiert. Die Vorlage der Regel behält sie."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค่าต่างๆ จะถูกจัดเข้ากลุ่มตามชีทตัวละครนี้ และพิมพ์เขียวของกฎจะเก็บกลุ่มไว้"
+          }
+        }
+      }
+    },
     "Die" : {
       "localizations" : {
         "de" : {

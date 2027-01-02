@@ -5,6 +5,7 @@ import CharacterRPG
 import CoreRPG
 import Foundation
 import Observation
+import RuleRPG
 
 @MainActor @Observable
 final class FoundryImportModel {
@@ -192,6 +193,7 @@ final class FoundryImportModel {
                     sourceUrl: selectedUrl,
                     sourceScopeId: selectedSourceScopeId,
                     selectedCategories: selectedCategories,
+                    ruleMerge: Self.ruleMerge(rootManager: rootManager),
                     resourceLoader: resourceLoader
                 )
                 let session = ExternalImportReviewSession(batch: mapped.batch)
@@ -437,6 +439,23 @@ final class FoundryImportModel {
         if loadState == .review {
             commitError = String(localized: "This source was claimed by another import while the review was open. Its IDs were remapped to the canonical source; review the changes and commit again.", bundle: .module)
         }
+    }
+
+    /// The Rules of the library that did not come from Foundry VTT, such as those read from a rulebook: the import adds
+    /// to them instead of making a second one of their name.
+    private static func ruleMerge(rootManager: RootManager) -> FoundryRuleMerge {
+        guard let controller = rootManager.rootModel(for: .rule)?.itemControllable else { return FoundryRuleMerge() }
+        var rules: [RuleModel] = []
+        var folderNames: [UUID: String] = [:]
+        for id in controller.itemDataModel.items {
+            guard let rule = controller.itemSync(for: id, noGame: true) as? RuleModel, !rule.isHidden else { continue }
+            if rule.isFolder {
+                folderNames[rule.id] = rule.name
+            } else if rule.sourcePayload == nil {
+                rules.append(rule)
+            }
+        }
+        return FoundryRuleMerge(rules: rules, folderNames: folderNames)
     }
 
     private func selectedMappings(

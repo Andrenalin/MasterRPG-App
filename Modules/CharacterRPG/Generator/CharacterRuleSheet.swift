@@ -55,7 +55,8 @@ struct CharacterRuleSheet: Equatable {
         var formulas: [(name: String, expression: String, isPerEntry: Bool)] = []
 
         func add(_ name: String, _ type: ValueEntryModel.ValueType, _ isPerEntry: Bool) {
-            guard !name.isEmpty else { return }
+            // The level is the Character's own, never an entry of it.
+            guard !name.isEmpty, !CharacterLevelLink.isName(name) else { return }
             if let place = places[name.lowercased()] {
                 // A name that is chosen or set as words somewhere is words.
                 if type == .text { fields[place].type = .text }
@@ -84,7 +85,8 @@ struct CharacterRuleSheet: Equatable {
                 step.costs.forEach { add($0.name, .number, isPerEntry) }
             case .set: add(step.name, Int(step.expression) == nil ? .text : .number, isPerEntry)
             case .formula:
-                if !step.name.isEmpty, !formulas.contains(where: { $0.name.lowercased() == step.name.lowercased() }) {
+                if !step.name.isEmpty, !CharacterLevelLink.isName(step.name),
+                   !formulas.contains(where: { $0.name.lowercased() == step.name.lowercased() }) {
                     formulas.append((step.name, step.expression, isPerEntry))
                 }
             case .blueprint, .group, .listEntry, .write: break
@@ -93,8 +95,10 @@ struct CharacterRuleSheet: Equatable {
         // A book's formulas write the short forms of the names ("KÖR" for "Körper").
         let calculated = Set(formulas.map { $0.name.lowercased() })
         let used = formulas.flatMap { Self.names(in: $0.expression) }
-        let fullNames = Self.fullNames(of: used.filter { !calculated.contains($0.lowercased()) && places[$0.lowercased()] == nil },
-                                       among: fields.filter { $0.type == .number }.map(\.name))
+        let unknown = used.filter {
+            !calculated.contains($0.lowercased()) && places[$0.lowercased()] == nil && !CharacterLevelLink.isName($0)
+        }
+        let fullNames = Self.fullNames(of: unknown, among: fields.filter { $0.type == .number }.map(\.name))
         // What only a formula names (an armor value, a weapon bonus) is a number that starts at 0.
         for name in used where !calculated.contains(name.lowercased()) && fullNames[name.lowercased()] == nil {
             add(name, .number, false)
@@ -115,13 +119,14 @@ struct CharacterRuleSheet: Equatable {
     /// This sheet with a number for each entry that is a value of its own: this Character has it, the blueprint does not.
     func adding(_ entries: [CharacterRuleRun.EntryValue]) -> CharacterRuleSheet {
         var sheet = self
-        for entry in entries {
+        for entry in entries where !CharacterLevelLink.isName(entry.name) {
             // A value the calculation names and the Character does not have yet is a number of its own.
             let numbers = sheet.fields.filter { $0.type == .number }.map(\.name)
             let used = entry.expression.map(Self.names) ?? []
             let known = Set(sheet.fields.map(\.id))
-            let fullNames = Self.fullNames(of: used.filter { !known.contains($0.lowercased()) }, among: numbers)
-            for name in used where !known.contains(name.lowercased()) && fullNames[name.lowercased()] == nil
+            let unknown = used.filter { !known.contains($0.lowercased()) && !CharacterLevelLink.isName($0) }
+            let fullNames = Self.fullNames(of: unknown, among: numbers)
+            for name in unknown where fullNames[name.lowercased()] == nil
                 && !sheet.fields.contains(where: { $0.id == name.lowercased() }) {
                 sheet.fields.append(Field(name: name, type: .number))
             }
@@ -232,19 +237,27 @@ struct CharacterRuleSheet: Equatable {
     }
 
     /// A blueprint Character named `name` with these entries: numbers at 0, words empty, formulas linking their entries.
+    /// - Returns: the Character first, then its groups, each holding the entries of the fields that name it.
     @MainActor
-    func blueprint(named name: String) -> ValueModel {
+    func blueprint(named name: String) -> [ValueModel] {
+        var models = [ValueModel(id: UUID(), name: name)]
+        for group in groups {
+            CharacterRootModel.addGroup(named: group, id: UUID(), entryId: UUID(), to: &models)
+        }
         // What a sub-step made for one entry is that Character's alone.
-        let fields = fields.filter { !$0.isPerEntry }
-        let entries = fields.map { field in
-            ValueEntryModel(id: UUID(), name: field.name, type: field.type, value: field.type == .text ? "" : "0")
+        let added = fields.filter { !$0.isPerEntry }.map { field in
+            let holder = CharacterRootModel.holder(ofGroup: field.group, in: models)
+            holder.entries.append(ValueEntryModel(
+                id: UUID(), name: field.name, type: field.type, value: field.type == .text ? "" : "0"
+            ))
+            return (holder: holder, index: holder.entries.count - 1, expression: field.expression)
         }
-        let model = ValueModel(id: UUID(), name: name, entries: entries)
-        for (index, field) in fields.enumerated() {
-            guard let expression = field.expression else { continue }
-            model.entries[index].value = Self.linked(expression, in: model)
+        // All of them first, so one calculation can name another.
+        for item in added {
+            guard let expression = item.expression else { continue }
+            item.holder.entries[item.index].value = Self.linked(expression, in: models)
         }
-        return model
+        return models
     }
 
     /// `expression` with each name of an entry of `model` written as a link to that entry, which is how a value calculates.
@@ -260,10 +273,14 @@ struct CharacterRuleSheet: Equatable {
         var links: [String: String] = [:]
         // Longest first, over placeholders, so no name is replaced inside a link already written.
         for (number, name) in Set(names(in: expression)).sorted(by: { $0.count > $1.count }).enumerated() {
-            let target = models.lazy.compactMap { model in
+            var target = models.lazy.compactMap { model in
                 model.entries.first { $0.name.withoutLink().lowercased() == name.lowercased() }
                     .map { model.url(linkNumber: 0, entryId: $0.id) }
             }.first
+            // The level without an entry of its own is the Character's, the first of `models`.
+            if target == nil, CharacterLevelLink.isName(name), let character = models.first {
+                target = LinkBuilder.markdown(name: name, module: .value, itemId: character.id, entryId: CharacterLevelLink.entryId)
+            }
             guard let target else { continue }
             let placeholder = "\u{1}\(number)\u{1}"
             text = text.replacing(name, with: placeholder)

@@ -4,11 +4,13 @@
 
 import CoreRPG
 import GeneratorRPG
+import PdfRPG
 import SwiftUI
 
 /// "New Character from Rule": the Rule, its choices with re-roll and lock, and the values of the Character they give.
 /// Nothing is saved before "Create".
 struct CharacterGeneratorView: View {
+    let characterRoot: CharacterRootModel
     @Bindable var model: CharacterGeneratorModel
 
     var body: some View {
@@ -23,6 +25,13 @@ struct CharacterGeneratorView: View {
                         CharacterGeneratorConceptSection(model: model)
                     }
                     CharacterGeneratorNameSection(model: model)
+                    if model.takesSheet {
+                        CharacterGeneratorSheetSection(characterRoot: characterRoot, model: model)
+                    }
+                    if run.hasPaidChoices {
+                        CharacterRunPriceSection(model: model, run: run)
+                            .disabled(model.isAdvising)
+                    }
                     ForEach(run.activeSlots) { slot in
                         CharacterGeneratorSlotSection(model: model, run: run, slot: slot)
                             // What is changed while the model writes would be overwritten by it.
@@ -61,7 +70,7 @@ struct CharacterGeneratorView: View {
                         } label: {
                             Text("Create", bundle: .module)
                         }
-                        .disabled(model.isCreating || model.isReading || model.isAdvising)
+                        .disabled(model.isCreating || model.isReading || model.isReadingSheet || model.isAdvising)
                     }
                 }
             }
@@ -278,6 +287,50 @@ private struct CharacterGeneratorNameSection: View {
             }
         } header: {
             Text("Background Story", bundle: .module)
+        }
+    }
+}
+
+/// The character sheet the values are grouped like, for a Rule without a Blueprint.
+private struct CharacterGeneratorSheetSection: View {
+    let characterRoot: CharacterRootModel
+    let model: CharacterGeneratorModel
+
+    var body: some View {
+        Section {
+            NavigationLink {
+                CharacterRuleSheetList(characterRoot: characterRoot) { pdfId in
+                    model.chooseSheet(pdfId, named: characterRoot.pdfRoot.pdfName(of: pdfId))
+                }
+            } label: {
+                LabeledContent {
+                    if model.isReadingSheet {
+                        ProgressView()
+                    } else {
+                        Text(verbatim: model.sheetName)
+                    }
+                } label: {
+                    Text("Character Sheet", bundle: .module)
+                }
+            }
+        } footer: {
+            Text("The values are put into the groups of this character sheet. The Blueprint of the Rule keeps them.", bundle: .module)
+        }
+    }
+}
+
+/// Weapons, armor and the like that cost money are chosen without paying for them.
+struct CharacterRunPriceSection: View {
+    let model: any CharacterRunEditing
+    let run: CharacterRuleRun
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding { run.ignoresPrices } set: { model.setIgnoresPrices($0) }) {
+                Text("Ignore Prices", bundle: .module)
+            }
+        } footer: {
+            Text("Weapons, armor and the like are chosen without paying for them.", bundle: .module)
         }
     }
 }
@@ -610,19 +663,36 @@ private struct CharacterGeneratorValuesSection: View {
 
     var body: some View {
         let values = model.values
+        let sheet = model.sheet
         Section {
-            ForEach(model.sheet.fields) { field in
-                LabeledContent {
-                    // A blueprint may hold a link: the preview shows its words.
-                    Text(verbatim: values[field.id]?.withoutLink() ?? "")
-                        .monospacedDigit()
-                } label: {
-                    Text(verbatim: field.name)
-                }
-                .foregroundStyle(field.expression == nil ? .primary : .secondary)
-            }
+            CharacterGeneratorFieldRows(fields: sheet.fields.filter { $0.group == nil }, values: values)
         } header: {
             Text("Character", bundle: .module)
+        }
+        ForEach(sheet.groups.filter { group in sheet.fields.contains { $0.group == group } }, id: \.self) { group in
+            Section {
+                CharacterGeneratorFieldRows(fields: sheet.fields.filter { $0.group == group }, values: values)
+            } header: {
+                Text(verbatim: group)
+            }
+        }
+    }
+}
+
+private struct CharacterGeneratorFieldRows: View {
+    let fields: [CharacterRuleSheet.Field]
+    let values: [String: String]
+
+    var body: some View {
+        ForEach(fields) { field in
+            LabeledContent {
+                // A blueprint may hold a link: the preview shows its words.
+                Text(verbatim: values[field.id]?.withoutLink() ?? "")
+                    .monospacedDigit()
+            } label: {
+                Text(verbatim: field.name)
+            }
+            .foregroundStyle(field.expression == nil ? .primary : .secondary)
         }
     }
 }

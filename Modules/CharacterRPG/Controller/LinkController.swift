@@ -227,7 +227,11 @@ extension LinkController {
                 continue
             }
             let linkTable = itemController.itemOrEmpty(for: link.itemId)
-            result = result.replacing(linkTable.url(linkNumber: link.linkNumber, entryId: entryId), with: "\(linkValue)")
+            // The level has no entry whose name the link would hold: it is written as the Rule calls it ("Stufe"), and
+            // its own name follows the language of the device.
+            let written = entryId == CharacterLevelLink.entryId
+                ? link.originalMarkDown : linkTable.url(linkNumber: link.linkNumber, entryId: entryId)
+            result = result.replacing(written, with: "\(linkValue)")
         }
 
         guard valid else {
@@ -276,7 +280,9 @@ extension LinkController {
             guard let newId = mapper[link.itemId], let newModel = models.first(where: { $0.id == newId }) else { continue }
 
             let markDown: String
-            if let entryId = link.entryId {
+            if link.entryId == CharacterLevelLink.entryId {
+                markDown = newModel.url(linkNumber: link.linkNumber, entryId: CharacterLevelLink.entryId)
+            } else if let entryId = link.entryId {
                 guard let index = originalModel.entries.firstIndex(where: { $0.id == entryId }), index < newModel.entries.count else { continue }
                 markDown = newModel.url(linkNumber: link.linkNumber, entryId: newModel.entries[index].id)
             } else {

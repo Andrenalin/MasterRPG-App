@@ -36,6 +36,8 @@ struct CharacterRuleRun: Equatable {
         var pick: String?
         /// The row of the Table or list it was taken from.
         var row: Row?
+        /// The key of the item a sub-step belongs to.
+        var parent: String?
     }
 
     /// An option of a choice with what it asks and how often it can still be taken.
@@ -84,6 +86,8 @@ struct CharacterRuleRun: Equatable {
     private let identityNames: Set<String>
     private(set) var results: [String: Result] = [:]
     private(set) var locked: Set<String> = []
+    /// Choices that are paid are made without paying for them.
+    private(set) var ignoresPrices = false
     /// What the results give, kept after a roll: the screens ask for it once for every row.
     private var settled: Settled?
 
@@ -97,8 +101,13 @@ struct CharacterRuleRun: Equatable {
     /// The most values a `spend` step buys at once.
     private static let maximumPurchases = 100
 
-    /// - Parameter tables: the rows of each Table by a link to it.
-    init(actions: [CharacterRuleAction], tables: [String: [Row]] = [:], base: [String: String] = [:]) {
+    /// - Parameters:
+    ///   - tables: the rows of each Table by a link to it.
+    ///   - context: the steps that made the Character a level-up raises: they are not run, but they name its classes.
+    init(
+        actions: [CharacterRuleAction], tables: [String: [Row]] = [:], base: [String: String] = [:],
+        context: [CharacterRuleAction] = []
+    ) {
         self.actions = actions
         self.base = base
         let byKey = Dictionary(
@@ -134,6 +143,7 @@ struct CharacterRuleRun: Equatable {
             }
         }
         collect(actions)
+        collect(context)
         knownNames = names
         identityNames = identity
         tableKeys = keys
@@ -180,13 +190,16 @@ struct CharacterRuleRun: Equatable {
 
     private func items(knowing known: [String: String]) -> [Item] {
         var items: [Item] = []
-        func append(_ action: CharacterRuleAction, key: String, entry: String?, pick: String?, row: Row?, depth: Int) {
-            items.append(Item(key: key, action: action, entry: entry, pick: pick, row: row))
+        func append(
+            _ action: CharacterRuleAction, key: String, entry: String?, pick: String?, row: Row?, depth: Int, parent: String? = nil
+        ) {
+            items.append(Item(key: key, action: action, entry: entry, pick: pick, row: row, parent: parent))
+            let seen = Self.seen(known, at: action.level)
             guard action.step.kind.givesEntries, !action.substeps.isEmpty, depth < Self.maximumDepth,
-                  isMet(action.step.conditions, values: known, entry: entry) else { return }
+                  isMet(action.step.conditions, values: seen, entry: entry) else { return }
             var entries: [String] = []
             if action.step.kind == .take {
-                entries = taken(by: action, values: known)
+                entries = taken(by: action, values: seen)
             } else if case let .choice(chosen) = results[key] {
                 var seen: Set<String> = []
                 // A list entry chosen twice gets two ranks: its sub-steps run for each pick.
@@ -203,7 +216,10 @@ struct CharacterRuleRun: Equatable {
                 let id = pick == 0 ? name : "\(name)#\(pick)"
                 let row = rows.first { $0.value == name }
                 for (number, substep) in ordered {
-                    append(substep.scoped(to: name), key: "\(key)/\(id)/\(number)", entry: name, pick: id, row: row, depth: depth + 1)
+                    append(
+                        substep.scoped(to: name), key: "\(key)/\(id)/\(number)", entry: name, pick: id, row: row,
+                        depth: depth + 1, parent: key
+                    )
                 }
             }
         }
@@ -273,8 +289,20 @@ struct CharacterRuleRun: Equatable {
 
     private func activeActions(of slot: Slot, in items: [Item], values: [String: String]) -> [Int] {
         slot.actions.filter { index in
-            items.indices.contains(index) && isMet(items[index].action.step.conditions, values: values, entry: items[index].entry)
+            items.indices.contains(index) && isMet(
+                items[index].action.step.conditions, values: Self.seen(values, at: items[index].action.level),
+                entry: items[index].entry
+            )
         }
+    }
+
+    /// The values as a step of `level` sees them: above creation the level is the one the step is run at, not the one the
+    /// run ends with.
+    private static func seen(_ values: [String: String], at level: Int) -> [String: String] {
+        guard level > 1 else { return values }
+        var values = values
+        for name in CharacterLevelLink.names { values[name] = String(level) }
+        return values
     }
 
     // MARK: - Options
@@ -303,9 +331,10 @@ struct CharacterRuleRun: Equatable {
         var places: [String: Int] = [:]
         for index in active {
             let action = items[index].action
+            let seen = Self.seen(values, at: action.level)
             var found = action.step.options.map { Offer(name: $0, copies: 1) }
-            for table in action.step.tables where table.condition.map({ isMet([$0], values: values, entry: items[index].entry) }) ?? true {
-                found += self.offers(rows: rows(ofTable: table.link), level: action.level, values: values)
+            for table in action.step.tables where table.condition.map({ isMet([$0], values: seen, entry: items[index].entry) }) ?? true {
+                found += self.offers(rows: rows(ofTable: table.link), level: action.level, values: seen)
             }
             for offer in found {
                 if let place = places[offer.id] {
@@ -338,7 +367,7 @@ struct CharacterRuleRun: Equatable {
             return offer
         }
         // Of a paid choice only what the money covers is offered; without a money value nothing is held back.
-        if !step.paidFrom.isEmpty, let money = Self.number(in: before[step.paidFrom.lowercased()]) {
+        if isPaid(step), let money = Self.number(in: before[step.paidFrom.lowercased()]) {
             let prices = self.prices(of: step)
             offers = offers.compactMap { offer in
                 guard let price = prices[offer.id], price <= money else { return nil }
@@ -360,6 +389,15 @@ struct CharacterRuleRun: Equatable {
         return fresh
     }
 
+    private func isPaid(_ step: RuleStep) -> Bool {
+        !ignoresPrices && !step.paidFrom.isEmpty
+    }
+
+    /// Some choice costs money.
+    var hasPaidChoices: Bool {
+        actions.contains { !$0.step.paidFrom.isEmpty }
+    }
+
     /// What each entry of a paid choice costs, by name in lower case; one without a price line cannot be bought.
     private func prices(of step: RuleStep) -> [String: Int] {
         let line = step.priceLine.lowercased()
@@ -373,7 +411,7 @@ struct CharacterRuleRun: Equatable {
 
     /// The rows somebody of these values may take at `level`.
     private func offers(rows: [Row], level: Int, values: [String: String]) -> [Offer] {
-        if rows.first?.listEntry != nil { return Self.listOffers(rows: rows, level: level, values: values) }
+        if rows.first?.listEntry != nil { return listOffers(rows: rows, level: level, values: values) }
         var identity: Set<String> = []
         for name in identityNames.union(Self.classNames) {
             identity.formUnion(Self.parts(values[name]).map { $0.withoutLink().lowercased() })
@@ -409,7 +447,7 @@ struct CharacterRuleRun: Equatable {
 
     /// The entries of a list somebody of these values may take at `level`: those with a requirement that matches, and
     /// those without any.
-    private static func listOffers(rows: [Row], level: Int, values: [String: String]) -> [Offer] {
+    private func listOffers(rows: [Row], level: Int, values: [String: String]) -> [Offer] {
         rows.compactMap { row in
             let requirements = row.listEntry?.requirements ?? []
             if requirements.isEmpty { return Offer(name: row.value, maximumRank: 1, copies: 1) }
@@ -417,8 +455,7 @@ struct CharacterRuleRun: Equatable {
                 guard max(1, requirement.level) <= level else { return false }
                 let name = requirement.name.trimmingCharacters(in: .whitespaces).lowercased()
                 if name.isEmpty { return true }
-                let wanted = requirement.value.trimmingCharacters(in: .whitespaces).lowercased()
-                return parts(values[name]).contains { $0.withoutLink().lowercased() == wanted }
+                return meets(requirement.value, of: name, values: values)
             }
             guard !fitting.isEmpty else { return nil }
             return Offer(
@@ -426,6 +463,24 @@ struct CharacterRuleRun: Equatable {
                 maximumRank: fitting.map { max(1, $0.rank) }.max(), copies: 1
             )
         }
+    }
+
+    /// Whether the value `name` holds `wanted`. A class goes by several names ("Class", "Klasse", "Zauberschule") and a
+    /// list made from a Table may keep the Table's short form of it ("KRI"): a condition on a class is met by any value
+    /// that says who the Character is.
+    private func meets(_ wanted: String, of name: String, values: [String: String]) -> Bool {
+        let short = wanted.trimmingCharacters(in: .whitespaces)
+        let wanted = short.lowercased()
+        func held(_ key: String) -> [String] {
+            Self.parts(values[key]).map { $0.withoutLink().lowercased() }
+        }
+        if held(name).contains(wanted) { return true }
+        guard Self.classNames.contains(name) else { return false }
+        let candidates = Self.classNames.union(identityNames).flatMap(held)
+        if candidates.contains(wanted) { return true }
+        // Only what is written as a short form is read as one: "Elf" is no short form of "Elementarist".
+        let isShort = short.count <= 4 && (short.hasSuffix(".") || short == short.uppercased())
+        return isShort && RuleTableText.resolve(wanted, among: candidates) != nil
     }
 
     /// The entries a take step adds now: every option and every row of its Tables that the Character may have.
@@ -440,7 +495,9 @@ struct CharacterRuleRun: Equatable {
 
     /// The names a book gives the value that holds the class, in lower case: the classes of a Table are those of a
     /// Character also where no step of the Rule names the value.
-    private static let classNames: Set<String> = ["klasse", "class", "heldenklasse", "hero class", "อาชีพ", "คลาสวีรชน"]
+    private static let classNames: Set<String> = [
+        "klasse", "class", "heldenklasse", "hero class", "zauberschule", "school", "อาชีพ", "คลาสวีรชน"
+    ]
 
     /// How often a value holds each entry: "Schütze II" holds it twice.
     private static func held(in value: String?) -> [String: Int] {
@@ -476,7 +533,8 @@ struct CharacterRuleRun: Equatable {
             }
         }
         for item in items where item.action.step.kind == .write {
-            guard let name = item.entry, isMet(item.action.step.conditions, values: values, entry: name) else { continue }
+            guard let name = item.entry,
+                  isMet(item.action.step.conditions, values: Self.seen(values, at: item.action.level), entry: name) else { continue }
             let step = item.action.step
             let calculation = CharacterRuleCalculation.expression(step.expression, lines: item.row?.listEntry?.values ?? [:])
             let written = EntryValue(
@@ -591,6 +649,7 @@ struct CharacterRuleRun: Equatable {
     /// Takes over what is locked in `old`, the run before this one: another level or a Rule read again keeps those
     /// choices. A step is found again by what it says, the nth of the same steps as the nth.
     mutating func keepLocks(of old: CharacterRuleRun) {
+        ignoresPrices = old.ignoresPrices
         var places: [Int: Int] = [:]
         var taken = Set<Int>()
         for (oldPlace, action) in old.actions.enumerated() {
@@ -633,6 +692,13 @@ struct CharacterRuleRun: Equatable {
     /// A result given by advice: unlocked, so "Roll All" rolls it again like any other.
     mutating func set(_ result: Result, for slotId: String, using generator: inout some RandomNumberGenerator) {
         results[slotId] = result
+        settle(using: &generator)
+    }
+
+    /// Pays for the paid choices or not. The choices that no longer fit are rolled again.
+    mutating func setIgnoresPrices(_ ignores: Bool, using generator: inout some RandomNumberGenerator) {
+        guard ignores != ignoresPrices else { return }
+        ignoresPrices = ignores
         settle(using: &generator)
     }
 
@@ -694,7 +760,7 @@ struct CharacterRuleRun: Equatable {
                 guard let copies = left[name], copies > 0 else { return false }
                 left[name] = copies - 1
             }
-            if !step.paidFrom.isEmpty, offers.contains(where: { $0.price != nil }) {
+            if isPaid(step), offers.contains(where: { $0.price != nil }) {
                 let money = money(of: step, in: slot, items: items, values: values)
                 let spent = chosen.reduce(0) { total, name in total + (offers.first { $0.name == name }?.price ?? 0) }
                 let count = count(of: slot, in: items, values: values)
@@ -748,7 +814,7 @@ struct CharacterRuleRun: Equatable {
             }
             var pool = offers.flatMap { offer in Array(repeating: offer, count: offer.copies) }
             pool.shuffle(using: &generator)
-            if !step.paidFrom.isEmpty, offers.contains(where: { $0.price != nil }) {
+            if isPaid(step), offers.contains(where: { $0.price != nil }) {
                 var money = money(of: step, in: slot, items: items, values: values)
                 var chosen: [String] = []
                 while chosen.count < count(of: slot, in: items, values: values),
@@ -855,7 +921,8 @@ struct CharacterRuleRun: Equatable {
         let items = items
         var additions: [String: Int] = [:]
         let slots = Dictionary(slots(of: items).map { ($0.actions[0], $0) }, uniquingKeysWith: { first, _ in first })
-        for (index, item) in items.enumerated() where isMet(item.action.step.conditions, values: values, entry: item.entry) {
+        for (index, item) in items.enumerated()
+        where isMet(item.action.step.conditions, values: Self.seen(values, at: item.action.level), entry: item.entry) {
             let step = item.action.step
             let result = slots[index].flatMap { results[$0.id] }
             switch step.kind {
@@ -902,6 +969,9 @@ struct CharacterRuleRun: Equatable {
         _ items: [Item], knowing known: [String: String], upTo end: Int? = nil, without excluded: String? = nil
     ) -> [String: String] {
         var values = base
+        // The level is the Character's, also where the Rule never says it: a condition can ask for it.
+        let level = self.level
+        for name in CharacterLevelLink.names where values[name] == nil { values[name] = String(level) }
         let slots = slots(of: items)
         var choiceSlots: [Int: Slot] = [:]
         for slot in slots { choiceSlots[slot.actions[0]] = slot }
@@ -909,7 +979,7 @@ struct CharacterRuleRun: Equatable {
             let item = items[index]
             let action = item.action
             let step = action.step
-            let seen = values.merging(known) { current, _ in current }
+            let seen = Self.seen(values.merging(known) { current, _ in current }, at: action.level)
             let holds = isMet(step.conditions, values: seen, entry: item.entry)
             let key = step.name.lowercased()
             let slot = choiceSlots[index]
@@ -932,7 +1002,7 @@ struct CharacterRuleRun: Equatable {
                     }
                     values[key] = Self.appending(chosen, to: values[key], ranked: ranked)
                 }
-                if !step.paidFrom.isEmpty {
+                if isPaid(step) {
                     let moneyKey = step.paidFrom.lowercased()
                     if let money = Self.number(in: values[moneyKey]) {
                         let prices = prices(of: step)
@@ -991,8 +1061,11 @@ struct CharacterRuleRun: Equatable {
             case .write:
                 guard holds, let name = item.entry else { continue }
                 if step.expression.isEmpty {
-                    // The rank the sub-steps before gave it; an entry that is written is at least at its first.
-                    values[name.lowercased()] = String(max(1, Self.rank(of: name, in: values, list: step.name)))
+                    // The rank a sub-step before gave it; without one, taking it is the next rank. An entry that is
+                    // written is at least at its first.
+                    let held = Self.rank(of: name, in: values, list: step.name)
+                    let rank = Self.raisesRank(item, in: items) ? held + 1 : held
+                    values[name.lowercased()] = String(max(1, rank))
                 } else {
                     let lines = item.row?.listEntry?.values ?? [:]
                     values[name.lowercased()] = CharacterRuleCalculation.expression(step.expression, lines: lines)
@@ -1002,11 +1075,28 @@ struct CharacterRuleRun: Equatable {
                 break
             }
         }
-        // The level of the run, where the Character has a value for it.
+        // The level of the run, whatever a step said.
         if level > 1, end == nil {
-            for name in CharacterRuleComposer.levelNames where values[name] != nil { values[name] = String(level) }
+            for name in CharacterLevelLink.names { values[name] = String(level) }
         }
         return values
+    }
+
+    /// Whether taking an entry raises its rank on its own: its step chooses it, and no other sub-step of that pick
+    /// sets or adds to it.
+    private static func raisesRank(_ write: Item, in items: [Item]) -> Bool {
+        // A `take` step gives the same entries again at every level, which is no new rank.
+        guard let parent = write.parent, let name = write.entry,
+              items.first(where: { $0.key == parent })?.action.step.kind == .choice else { return false }
+        return !items.contains { item in
+            guard item.parent == parent, item.pick == write.pick, item.key != write.key else { return false }
+            let step = item.action.step
+            return switch step.kind {
+            case .add, .spread: step.options.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+            case .set: step.name.caseInsensitiveCompare(name) == .orderedSame
+            default: false
+            }
+        }
     }
 
     /// Every condition holds. `equals`: the value has the wanted one among its parts. A book writes one word in two ways: a

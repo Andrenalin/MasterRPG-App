@@ -45,6 +45,8 @@ public struct PdfRuleContent: Sendable {
     public var makesCharacters = true
     /// The template Character the values of the stat blocks are read into; without one they are grouped as a sheet's are.
     public var templateId: UUID?
+    /// The PDF of a filled character sheet the values of the stat blocks are grouped like, where there is no template.
+    public var sheetId: UUID?
 }
 
 public extension PdfRootModel {

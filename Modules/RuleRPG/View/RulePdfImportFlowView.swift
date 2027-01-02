@@ -220,7 +220,8 @@ private struct RulePdfTemplateChoiceView: View {
             VStack {
                 CharacterTemplateChoiceView(root: characterRoot, name: model.templateName) { model.chooseTemplate($0) }
                 if model.templateId == nil {
-                    Text("Without a template, the values of a monster are put into groups as in New Character from PDF.", bundle: .module)
+                    CharacterSheetChoiceView(root: characterRoot, name: model.sheetName) { model.chooseSheet($0) }
+                    Text("Without a template, the values of a monster are put into groups as in New Character from PDF, or into those of the character sheet you choose.", bundle: .module)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)

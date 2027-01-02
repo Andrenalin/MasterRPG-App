@@ -39,7 +39,7 @@ struct CharacterFromPdfPresentationModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .creaturesFromPdfPresentation(root: root, model: creatureModel)
-            .characterGeneratorPresentation(model: generator)
+            .characterGeneratorPresentation(root: root, model: generator)
             .environment(\.newItemSourceAction, action)
             .focusedValue(\.newItemSourceAction, action)
             .sizedSheet(isPresented: isChoosing, idealSize: .pickerSheet, onDismiss: model.sheetDidDismiss) {

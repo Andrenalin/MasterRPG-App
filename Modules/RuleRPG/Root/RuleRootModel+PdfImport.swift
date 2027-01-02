@@ -472,7 +472,7 @@ extension RuleRootModel {
             var creatures = content.creatures
             creatures.reusesExisting = content.reusesExisting
             let imported = await characterRoot.importPdfCreatures(
-                creatures, templateId: content.templateId, groupsEntries: true,
+                creatures, templateId: content.templateId, sheetId: content.sheetId, groupsEntries: true,
                 systemFolder: Self.systemFolderName(of: pdfName)
             )
             for creature in content.creatures.creatures {

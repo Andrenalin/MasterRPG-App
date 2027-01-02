@@ -109,14 +109,7 @@ final class CharacterRuleSheetApplyModel {
         let rules = (creationIds + levelUpIds).compactMap { provider.creationRule($0) }
         let classValue = rules.lazy.compactMap { CharacterRuleSheetRewrite.classValue(of: $0.steps) }.first
             ?? CharacterRuleListPlan.Words(language: language).classValue
-        let options = rules.flatMap { rule in
-            let tables = characterRoot.ruleTables(of: rule)
-            return CharacterRuleSheetRewrite.classOptions(of: rule.steps) { link in
-                let key = CharacterRuleTable.key(of: link)
-                return tables.first { CharacterRuleTable.key(of: $0.link) == key }
-                    .map { CharacterRuleRun.rows(of: $0).map { $0.value.withoutLink() } } ?? []
-            }
-        }
+        let options = characterRoot.classOptions(of: rules)
         for row in chosen {
             guard let rule = provider.creationRule(row.id) else { continue }
             let completed = Dictionary(

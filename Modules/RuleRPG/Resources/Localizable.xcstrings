@@ -2557,18 +2557,18 @@
         }
       }
     },
-    "Without a template, the values of a monster are put into groups as in New Character from PDF." : {
+    "Without a template, the values of a monster are put into groups as in New Character from PDF, or into those of the character sheet you choose." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohne Vorlage werden die Werte eines Monsters wie bei „Neuer Charakter aus PDF“ in Gruppen geordnet."
+            "value" : "Ohne Vorlage werden die Werte eines Monsters wie bei „Neuer Charakter aus PDF“ in Gruppen geordnet, oder in die des gewählten Charakterbogens."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "หากไม่มีแม่แบบ ค่าของมอนสเตอร์จะถูกจัดเป็นกลุ่มเหมือนใน “ตัวละครใหม่จาก PDF”"
+            "value" : "หากไม่มีแม่แบบ ค่าของมอนสเตอร์จะถูกจัดเป็นกลุ่มเหมือนใน “ตัวละครใหม่จาก PDF” หรือจัดตามกลุ่มของชีทตัวละครที่คุณเลือก"
           }
         }
       }

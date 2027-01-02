@@ -54,7 +54,8 @@ struct CharacterRuleSheetPickerSection: View {
     }
 }
 
-private struct CharacterRuleSheetList: View {
+/// The PDFs, to pick a character sheet from; goes back once one is picked.
+struct CharacterRuleSheetList: View {
     let characterRoot: CharacterRootModel
     let onPick: (UUID) -> Void
 

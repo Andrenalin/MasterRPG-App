@@ -42,21 +42,21 @@ enum CharacterRuleComposer {
         return names(actions).filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
     }
 
-    /// The names a Rule gives the value that holds the level, in lower case.
-    static let levelNames = ["level", "stufe"]
+    /// The names a Rule gives the level, in lower case. The level is the Character's own: no entry is made for it.
+    static let levelNames = CharacterLevelLink.names
 
-    /// The level of the Character of a run, and `values` with it in the values of the sheet that hold it, so an entry of the
-    /// book's name shows the same. At level 1 a Rule may set a higher one of its own ("set Stufe = 2").
-    static func leveled(_ values: [String: String], of sheet: CharacterRuleSheet, level: Int) -> (values: [String: String], level: Int) {
-        let fields = sheet.fields.filter { $0.expression == nil && levelNames.contains($0.id) }
+    /// The level of the Character of a run, and `values` with it under every name of the level. At level 1 a Rule may set a
+    /// higher one of its own ("set Stufe = 2").
+    static func leveled(_ values: [String: String], level: Int) -> (values: [String: String], level: Int) {
         var level = level
         if level == ValueModel.defaultLevel,
-           let set = fields.lazy.compactMap({ values[$0.id].flatMap { Int($0) } }).first(where: ValueModel.levelRange.contains) {
+           let set = levelNames.lazy.compactMap({ values[$0].flatMap { Int($0) } })
+            .first(where: { $0 != ValueModel.defaultLevel && ValueModel.levelRange.contains($0) }) {
             level = set
         }
         var values = values
-        for field in fields {
-            values[field.id] = String(level)
+        for name in levelNames {
+            values[name] = String(level)
         }
         return (values, level)
     }
@@ -105,7 +105,8 @@ enum CharacterRuleComposer {
         collect(creation)
         return Dictionary(
             blueprint.fields.compactMap { field in
-                guard !decided.contains(field.id), let start = field.start else { return nil }
+                // A blueprint's entry of the level does not say which level is made.
+                guard !decided.contains(field.id), !levelNames.contains(field.id), let start = field.start else { return nil }
                 return (field.id, start)
             },
             uniquingKeysWith: { first, _ in first }
