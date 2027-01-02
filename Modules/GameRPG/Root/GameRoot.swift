@@ -244,6 +244,9 @@ public final class GameRoot {
         gameModel.playerController != nil && !gameModel.gameConfig.isMaster
     }
 
+    /// Whether the game is a Solo Game, whose host plays a Character. Set before the game turns on.
+    public var isSoloGame: Bool { gameModel.coMaster != nil }
+
     public lazy var networkActions: NetworkActions = NetworkActions { @MainActor [weak self] idType in
         guard let store = self?.gameModel.masterController else { return }
         self?.scheduleNetworkAction {

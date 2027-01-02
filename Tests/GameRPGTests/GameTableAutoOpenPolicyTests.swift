@@ -46,10 +46,13 @@ struct GameTableAutoOpenPolicyTests {
         #expect(!shouldOpen(alreadyOpened: true))
     }
 
-    @Test("A Solo Game opens its story next to the table, never the Adventure")
+    @Test("A Solo Game opens its story and the host's Character next to the table, never the Adventure")
     func soloOpensStory() {
-        let window = GameTableCompanionWindow.of(isMaster: true, isSolo: true, adventureId: UUID(), characterId: UUID())
-        #expect(window == .story)
+        let characterId = UUID()
+        let window = GameTableCompanionWindow.of(isMaster: true, isSolo: true, adventureId: UUID(), characterId: characterId)
+        #expect(window == .story(characterId: characterId))
+        #expect(GameTableCompanionWindow.of(isMaster: true, isSolo: true, adventureId: UUID(), characterId: nil)
+            == .story(characterId: nil))
     }
 
     @Test("The game master gets the Adventure, a player the Character")

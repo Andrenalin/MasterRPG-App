@@ -14,6 +14,7 @@ struct CoMasterStoryView: View {
     /// `nil` in the story's own window, which has no sidebar.
     @Environment(GameScreenModel.self) private var gameScreenModel: GameScreenModel?
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(ScenesManager.self) private var scenesManager
 
     private var locale: Locale { model.locale }
 
@@ -97,7 +98,11 @@ struct CoMasterStoryView: View {
                     ForEach(tables) { table in
                         Button {
                             root.coMasterController.showTable(table.id)
-#if os(iOS)
+#if os(macOS) || os(visionOS)
+                            // The generator, which the Table's Generate button opens too: Apple Vision Pro has no game
+                            // screen that would show the Table.
+                            scenesManager.openWindow(.tableGenerator, selection: WindowItemSelection(itemId: table.id))
+#elseif os(iOS)
                             // On a narrow screen the sidebar covers the Table: the story steps aside, the book button brings it back.
                             if horizontalSizeClass == .compact { gameScreenModel?.hideInlineSidebar() }
 #endif

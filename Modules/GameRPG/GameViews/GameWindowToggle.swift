@@ -70,7 +70,7 @@ enum GameWindowToggle {
             .filter { $0.linkWindowId != "NoWindow" }
             .flatMap { [SceneId.sceneId(for: $0), SceneId.viewerId(for: $0)] }
         return moduleScenes + [
-            .battleRound, .coMasterStory, .tablePlayers, .gameTable, .imageSpaceViewer, .weatherSpaceViewer
+            .battleRound, .coMasterStory, .tableGenerator, .tablePlayers, .gameTable, .imageSpaceViewer, .weatherSpaceViewer
         ]
     }
 

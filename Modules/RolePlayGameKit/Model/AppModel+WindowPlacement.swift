@@ -53,6 +53,11 @@ extension AppModel {
         case .weather:
             return .above(NetworkModules.map.linkWindowId, fallback: SceneId.game.rawValue)
         case .value:
+            // A Solo Game: the Character of the host on the right, as the story is on the left. The Game window is gone once
+            // the table stands: the Character opened again then goes to the right of the story.
+            if isViewer, gameRoot.isSoloGame {
+                return .trailing(SceneId.game.rawValue, fallback: SceneId.coMasterStory.rawValue)
+            }
             // The player's character viewer is the game view itself; only the link window
             // goes above the Game window.
             if isViewer, appGameStateModel.gameModus == .player {

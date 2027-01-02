@@ -25,17 +25,18 @@ struct GameTableAutoOpenPolicy: Equatable {
     }
 }
 
-/// The window that opens next to the 3D table when a game starts (visionOS). Pure, so it is unit-tested on every platform.
+/// What opens next to the 3D table when a game starts (visionOS). Pure, so it is unit-tested on every platform.
 enum GameTableCompanionWindow: Equatable {
-    /// The story of a Solo Game. Its host plays, so the Adventure, which tells the whole story, stays closed.
-    case story
+    /// The story of a Solo Game, and the Character its host plays on the other side. The Adventure, which tells the whole story,
+    /// stays closed.
+    case story(characterId: UUID?)
     /// The game master's Adventure.
     case adventure(UUID)
     /// The player's Character.
     case character(UUID)
 
     static func of(isMaster: Bool, isSolo: Bool, adventureId: UUID?, characterId: UUID?) -> Self? {
-        if isSolo { return .story }
+        if isSolo { return .story(characterId: characterId) }
         if isMaster { return adventureId.map(Self.adventure) }
         return characterId.map(Self.character)
     }
@@ -167,8 +168,15 @@ extension GameTablePresentationController {
             adventureId: config.master.adventureId,
             characterId: root.gameModel.selectedCharacter
         ) {
-        case .story:
+        case .story(let characterId):
+            // Both are placed beside the start window, which is still open here: the story leading, the Character trailing.
             scenesManager.openWindow(SceneId.coMasterStory)
+            if let characterId {
+                scenesManager.openWindow(
+                    SceneId.viewerId(for: .value),
+                    selection: WindowItemSelection(itemId: characterId)
+                )
+            }
         case .adventure(let adventureId):
             scenesManager.openWindow(
                 SceneId.viewerId(for: .adventure),

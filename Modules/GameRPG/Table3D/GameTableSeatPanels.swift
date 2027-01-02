@@ -156,9 +156,6 @@ private struct GameSeatGroupContent: View {
                 if root.offersTablePlayers(isMaster: isMaster && !isSolo) {
                     TablePlayersButton(root: root)
                 }
-                if isSolo {
-                    GameSeatStoryButton()
-                }
                 // The audio player (master) or the volume slider (player) is a panel of its own
                 // (`GameSeatVolumePanel`), so it does not widen this one; the button only toggles it.
                 root.audioRoot.viewController.volumeToggleButton(
@@ -167,34 +164,8 @@ private struct GameSeatGroupContent: View {
                 )
             }
         case .windowsOne, .windowsTwo:
-            GameSeatWindowButtons(root: root, isMaster: isMaster && !isSolo, modules: group.windowModules)
+            GameSeatWindowButtons(root: root, isMaster: isMaster && !isSolo, isSolo: isSolo, modules: group.windowModules)
         }
-    }
-}
-
-/// Opens and closes the story of a Solo Game, a window of its own next to the table.
-@MainActor
-private struct GameSeatStoryButton: View {
-    @Environment(ScenesManager.self) private var scenesManager
-
-    var body: some View {
-        let title = String(localized: "Story", bundle: .module)
-        let isOpen = scenesManager.getSceneState(for: .coMasterStory).isPresentedInGameMenu
-        Button {
-            if isOpen {
-                scenesManager.dismissWindow(.coMasterStory)
-            } else {
-                scenesManager.openWindow(.coMasterStory)
-            }
-        } label: {
-            Label {
-                Text(verbatim: title)
-            } icon: {
-                Image(systemName: "book")
-            }
-        }
-        .selectedRoundButton(title: title, module: .adventure, isSelected: isOpen)
-        .accessibilityValue(Text(isOpen ? "Window open" : "Window closed", bundle: .module))
     }
 }
 
@@ -246,6 +217,8 @@ struct GameSeatVolumePanel: View {
 private struct GameSeatWindowButtons: View {
     let root: GameRoot
     let isMaster: Bool
+    /// A Solo Game: the button of its story stands before the Character's.
+    let isSolo: Bool
     let modules: [NetworkModules]
 
     var body: some View {
@@ -255,6 +228,14 @@ private struct GameSeatWindowButtons: View {
             HStack {
                 ForEach(modules.filter { $0 == .game || available.contains($0) }, id: \.self) { module in
                     if module == .game {
+                        if isSolo {
+                            GameWindowButtonView(
+                                title: String(localized: "Story", bundle: .module),
+                                systemImage: "book.closed",
+                                module: .adventure,
+                                sceneId: .coMasterStory
+                            )
+                        }
                         WindowOpenButton(root: root)
                     } else if isMaster {
                         MasterModuleWindowButtonView(valueType: module)
