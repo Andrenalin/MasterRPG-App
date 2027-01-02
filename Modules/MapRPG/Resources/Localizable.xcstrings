@@ -9959,22 +9959,6 @@
         }
       }
     },
-    "Drag to draw a tile – Cancel" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zum Zeichnen einer Kachel ziehen – Abbrechen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ลากเพื่อวาดไทล์ – ยกเลิก"
-          }
-        }
-      }
-    },
     "Dramatic" : {
       "localizations" : {
         "de" : {
@@ -10035,22 +10019,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "วาดพื้นที่แผนที่"
-          }
-        }
-      }
-    },
-    "Draw Map Tile" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kartenkachel zeichnen"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "วาดไทล์แผนที่"
           }
         }
       }

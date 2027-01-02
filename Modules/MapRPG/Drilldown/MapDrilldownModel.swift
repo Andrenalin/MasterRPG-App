@@ -77,7 +77,6 @@ public final class MapDrilldownModel {
     @ObservationIgnored var areasMapId: UUID?
     /// Changes with every change of `areas`, for the 3D table.
     public var tilesRevision = 0
-    var isDrawingArea = false
     /// The map the game master looks at in a game without showing it to the players.
     var peek: MapZoomArrival?
     /// A frame a picture or a PDF page is being picked for.

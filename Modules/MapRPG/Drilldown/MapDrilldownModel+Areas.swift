@@ -32,7 +32,6 @@ extension MapDrilldownModel {
 
     /// Loads the frames of the map a view shows; `nil` for a view that has none.
     public func showAreas(of map: MapModel?) {
-        if areasMapId != map?.id { isDrawingArea = false }
         areasMapId = map?.id
         setAreas(map.map { loadAreas(of: $0.id, else: $0.generation) } ?? [])
     }
@@ -79,7 +78,6 @@ extension MapDrilldownModel {
 
     /// Keeps a frame drawn on `map` and asks what it opens.
     func addArea(_ rect: CGRect, on map: MapModel) async {
-        isDrawingArea = false
         let inside = rect.standardized.intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         // A tap or a slip of the finger is no frame.
         guard !inside.isNull, inside.width >= 0.02, inside.height >= 0.02, let root else { return }

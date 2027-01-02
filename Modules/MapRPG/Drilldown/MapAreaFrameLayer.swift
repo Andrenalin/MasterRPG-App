@@ -21,8 +21,8 @@ struct MapAreaFrameLayer: View {
 
     var body: some View {
         if let drilldown, drilldown.areasMapId == session.mapId, session.displayMode != .player {
-            // The editor's tile tool, or "Draw Map Tile" of the menu.
-            let isDrawing = drilldown.isDrawingArea || session.highlightedType == .tile
+            // The editor's tile tool.
+            let isDrawing = session.highlightedType == .tile
             ZStack(alignment: .topLeading) {
                 // What is being drawn is always seen.
                 if showsTiles || isDrawing {

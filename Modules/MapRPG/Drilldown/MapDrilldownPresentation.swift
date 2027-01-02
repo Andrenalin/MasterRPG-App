@@ -26,33 +26,7 @@ struct MapDrilldownPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(MapDrilldownBarPlacement(model: model, map: showsBar ? map : nil, isGame: isGame, isVolume: isVolume))
-            .confirmationDialog(
-                title, isPresented: isOffering, titleVisibility: .visible, presenting: model.offer
-            ) { offer in
-                if let focus = offer.focus {
-                    Button {
-                        model.offer = nil
-                        focus()
-                    } label: {
-                        Text("Focus", bundle: .module)
-                    }
-                }
-                ForEach(offer.choices) { choice in
-                    MapDrilldownChoiceButton(model: model, choice: choice)
-                    // A tile can be given another map.
-                    if !choice.exists || choice.target.isFrame {
-                        MapDrilldownExistingButton(model: model, choice: choice)
-                    }
-                    if case let .frame(frame) = choice.target {
-                        MapDrilldownFrameButtons(model: model, frame: frame, hasMap: choice.exists, map: offer.map)
-                    }
-                }
-                Button(role: .cancel) {
-                    model.offer = nil
-                } label: {
-                    Text("Cancel", bundle: .module)
-                }
-            }
+            .modifier(MapDrilldownOfferPresentation(model: model))
             .modifier(MapDrilldownWizards(model: model))
             .modifier(MapDrilldownPictures(model: model))
             .modifier(MapAtlasPresentation(model: model, share: open))
@@ -109,18 +83,6 @@ struct MapDrilldownPresentation: ViewModifier {
         }
     }
 
-    private var title: Text {
-        if let title = model.offer?.title, !title.isEmpty {
-            Text(verbatim: title)
-        } else {
-            Text("This Area", bundle: .module)
-        }
-    }
-
-    private var isOffering: Binding<Bool> {
-        Binding(get: { model.offer != nil }, set: { if !$0 { model.offer = nil } })
-    }
-
     private var isFailed: Binding<Bool> {
         Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
     }
@@ -167,71 +129,6 @@ private struct MapDrilldownBarPlacement: ViewModifier {
         content.overlay(alignment: .top) {
             if let map {
                 MapDrilldownBar(model: model, map: map, isGame: isGame)
-            }
-        }
-    }
-}
-
-private struct MapDrilldownChoiceButton: View {
-    let model: MapDrilldownModel
-    let choice: MapDrilldownModel.Choice
-
-    var body: some View {
-        Button {
-            model.choose(choice)
-        } label: {
-            title
-        }
-    }
-
-    private var title: Text {
-        switch choice.target {
-        case .village:
-            if choice.isTown {
-                choice.exists ? Text("Open Town Map", bundle: .module) : Text("Create Town Map…", bundle: .module)
-            } else {
-                choice.exists ? Text("Open Village Map", bundle: .module) : Text("Create Village Map…", bundle: .module)
-            }
-        case .building:
-            choice.exists ? Text("Open House Map", bundle: .module) : Text("Create House Map…", bundle: .module)
-        case .frame:
-            choice.exists ? Text("Open Map", bundle: .module) : Text("Create Map…", bundle: .module)
-        case .area:
-            switch choice.scale {
-            case .world, .region: choice.exists ? Text("Open Region Map", bundle: .module) : Text("Create Region Map…", bundle: .module)
-            case .local: choice.exists ? Text("Open Local Map", bundle: .module) : Text("Create Local Map…", bundle: .module)
-            case .battlefield:
-                choice.exists ? Text("Open Battlefield Map", bundle: .module) : Text("Create Battlefield Map…", bundle: .module)
-            }
-        }
-    }
-}
-
-private struct MapDrilldownExistingButton: View {
-    let model: MapDrilldownModel
-    let choice: MapDrilldownModel.Choice
-
-    var body: some View {
-        Button {
-            model.chooseExisting(choice)
-        } label: {
-            title
-        }
-    }
-
-    private var title: Text {
-        switch choice.target {
-        case .village:
-            choice.isTown ? Text("Choose Town Map…", bundle: .module) : Text("Choose Village Map…", bundle: .module)
-        case .building:
-            Text("Choose House Map…", bundle: .module)
-        case .frame:
-            Text("Choose Existing Map…", bundle: .module)
-        case .area:
-            switch choice.scale {
-            case .world, .region: Text("Choose Region Map…", bundle: .module)
-            case .local: Text("Choose Local Map…", bundle: .module)
-            case .battlefield: Text("Choose Battlefield Map…", bundle: .module)
             }
         }
     }
@@ -290,7 +187,8 @@ private struct MapLinkPickerView: View {
     }
 }
 
-/// Offers the next map when the party is near an edge of a landscape, and in a menu the other ways from this map.
+/// Offers the next map when the party is near an edge of a landscape, and in a menu the other ways from this map. A map
+/// with no other way shows nothing.
 private struct MapDrilldownBar: View {
     let model: MapDrilldownModel
     let map: MapModel
@@ -302,23 +200,15 @@ private struct MapDrilldownBar: View {
         let canContinue = MapDrilldown.canContinue(map)
         // The frames have their own menu.
         let linked = model.linkedMaps(of: map).filter { !$0.spot.hasPrefix("area:") }
+        let hasMenu = !model.areas.isEmpty || canContinue || !linked.isEmpty || model.parent(of: map) != nil
         HStack {
-#if !os(tvOS)
-                if model.isDrawingArea {
-                    Button {
-                        model.isDrawingArea = false
-                    } label: {
-                        Text("Drag to draw a tile – Cancel", bundle: .module)
-                    }
-                    .buttonStyle(.borderedProminent)
+            if isGame {
+                ForEach(MapDrilldown.edgesReached(on: map), id: \.self) { direction in
+                    MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
+                        .buttonStyle(.borderedProminent)
                 }
-#endif
-                if isGame {
-                    ForEach(MapDrilldown.edgesReached(on: map), id: \.self) { direction in
-                        MapDrilldownContinueButton(model: model, map: map, direction: direction, isGame: isGame)
-                            .buttonStyle(.borderedProminent)
-                    }
-                }
+            }
+            if hasMenu {
                 Menu {
                     if !model.areas.isEmpty {
                         Toggle(isOn: $showsTiles) {
@@ -372,28 +262,20 @@ private struct MapDrilldownBar: View {
                     .labelStyle(.iconOnly)
                 }
                 .buttonStyle(.bordered)
+            }
         }
         .background(.regularMaterial, in: .capsule)
         .padding(.top)
     }
 }
 
-/// Draws a new frame, or takes one off the map.
+/// Takes a frame off the map. New ones are drawn with the editor's Draw menu.
 private struct MapAreaMenuItems: View {
     let model: MapDrilldownModel
     let map: MapModel
 
     var body: some View {
 #if !os(tvOS)
-        Button {
-            model.isDrawingArea = true
-        } label: {
-            Label {
-                Text("Draw Map Tile", bundle: .module)
-            } icon: {
-                Image(systemName: "plus.viewfinder")
-            }
-        }
         if !model.areas.isEmpty {
             Menu {
                 ForEach(Array(model.areas.enumerated()), id: \.element.id) { index, area in
@@ -414,31 +296,6 @@ private struct MapAreaMenuItems: View {
                     Image(systemName: "rectangle.slash")
                 }
             }
-        }
-#endif
-    }
-}
-
-/// What a frame offers besides opening and choosing a map.
-private struct MapDrilldownFrameButtons: View {
-    let model: MapDrilldownModel
-    let frame: MapAreaFrame
-    let hasMap: Bool
-    let map: MapModel
-
-    var body: some View {
-#if !os(tvOS)
-        if !hasMap {
-            Button {
-                model.choosePicture(for: frame)
-            } label: {
-                Text("From Picture or PDF…", bundle: .module)
-            }
-        }
-        Button(role: .destructive) {
-            Task { await model.removeArea(frame, from: map) }
-        } label: {
-            Text("Remove Tile", bundle: .module)
         }
 #endif
     }
