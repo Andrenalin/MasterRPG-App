@@ -339,12 +339,14 @@ struct MapMasterMessageFlowTests {
         var moved = pin
         moved.location = CGPoint(x: 70, y: 10)
         moved.timeInterval = 2
+        let assetVersion = try #require(reference.assetVersion)
+        let contentVersion = try #require(reference.contentVersion)
         let message = GameNetworkModel(
             counter: 1, proxyCounter: 0, type: .update, subType: .mapPin, masterId: fixture.masterId,
             sender: GameSenderModel(id: pinId, role: .player, name: "Device", characterId: nil),
             data: NetworkCodableDataType(
                 id: mapId, type: .map, version: map.version, data: moved.encodeData(),
-                assetVersion: try #require(reference.assetVersion), contentVersion: try #require(reference.contentVersion)
+                assetVersion: assetVersion, contentVersion: contentVersion
             )
         )
 

@@ -36,7 +36,8 @@ struct MapAtlasImportModelTests {
         let overview = try MapPictureAtlasTests.overview()
         var photoId: UUID?
         if hasPicture {
-            photoId = try #require(await root.photoRoot.addPhoto(data: try jpeg(overview), name: "Caera"))
+            let added = try #require(await root.photoRoot.addPhoto(data: try jpeg(overview), name: "Caera"))
+            photoId = added
         }
         let overviewId = UUID()
         root.itemController.replace(

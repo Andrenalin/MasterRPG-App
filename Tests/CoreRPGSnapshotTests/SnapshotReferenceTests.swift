@@ -62,8 +62,9 @@ struct SnapshotReferenceTests {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        let pixels = try #require(context.data)
         var buffer = vImage_Buffer(
-            data: try #require(context.data),
+            data: pixels,
             height: vImagePixelCount(image.height),
             width: vImagePixelCount(image.width),
             rowBytes: context.bytesPerRow

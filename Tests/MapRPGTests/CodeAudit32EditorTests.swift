@@ -26,7 +26,7 @@ struct CodeAudit32EditorTests {
 
         /// An edit of the stored map made outside the editor, as the entry editor or the inspector make it.
         func editElsewhere(_ edit: (MapModel) -> Void) throws {
-            let map = try #require(try stored.copy() as? MapModel)
+            let map = try stored.copy()
             edit(map)
             root.editController.save(updated: map, message: "elsewhere", forceSave: false)
         }
