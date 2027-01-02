@@ -85,27 +85,34 @@ extension FoundryMappingState {
                 load: { [resourceLoader] in try await resourceLoader(resource) }
             )
         }
+        // An item is named without the extension, as its file is named after it.
+        let name = assetName(filename: filename)
         switch module {
         case .photo:
             let model = PhotoModel.empty(id)
-            configureAsset(model, name: filename, category: .photo, parentId: assetFolderId(module: module, path: key.path))
+            configureAsset(model, name: name, category: .photo, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .audio:
             let model = AudioModel.empty(id)
-            configureAsset(model, name: filename, category: .music, parentId: assetFolderId(module: module, path: key.path))
+            configureAsset(model, name: name, category: .music, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .pdf:
             let model = PdfModel.empty(id)
-            configureAsset(model, name: filename, category: .pdf, parentId: assetFolderId(module: module, path: key.path))
+            configureAsset(model, name: name, category: .pdf, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         case .space:
             let model = SpaceModel.empty(id)
-            configureAsset(model, name: filename, category: .models, parentId: assetFolderId(module: module, path: key.path))
+            configureAsset(model, name: name, category: .models, parentId: assetFolderId(module: module, path: key.path))
             add(model, module: module, sourceId: "asset:\(resource.logicalPath)", attachment: attachment)
         default:
             break
         }
         return id
+    }
+
+    func assetName(filename: String) -> String {
+        let stem = (filename as NSString).deletingPathExtension
+        return stem.isEmpty ? filename : stem
     }
 
     func configureAsset<Model: AnyObject & ItemDataAccessible>(
@@ -214,7 +221,7 @@ extension FoundryMappingState {
                 FoundryTextDecoder.decodedText(String($0))
             }
             ?? FoundryTextDecoder.decodedText(resource.logicalPath)
-        return markdownLink(name: name, module: module, itemId: id)
+        return markdownLink(name: assetName(filename: name), module: module, itemId: id)
     }
 
     /// The packaged resource a document reference points to. A reference can be a URL, so

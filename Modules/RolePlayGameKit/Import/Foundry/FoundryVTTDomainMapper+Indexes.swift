@@ -161,15 +161,13 @@ extension FoundryMappingState {
     /// A system or module sorts its content by compendium pack, not by Foundry folders: the
     /// Character module gets the same "package / pack" folders as the Rule module.
     func createPackFolders() async throws {
-        guard package.kind == .system || package.kind == .module else { return }
+        guard package.kind == .system || package.kind == .module,
+              selectedCategories.contains(.actors) else { return }
         let rootId = stableId("value#package#\(packageIdentifier)")
         var hasRoot = false
         for collection in package.collections {
             try await cooperativeCheckpoint()
-            let documentIds = collection.documents.filter {
-                $0.documentType == .actor && selectedCategories.contains(.actors)
-                    || $0.documentType == .item && selectedCategories.contains(.items)
-            }.map(\.id)
+            let documentIds = collection.documents.filter { $0.documentType == .actor }.map(\.id)
             guard !documentIds.isEmpty else { continue }
             if !hasRoot {
                 addFolder(id: rootId, module: .value, name: packageName, parentId: nil, sourceId: "value:package")

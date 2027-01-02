@@ -16,9 +16,10 @@ import SwiftUI
 import TableRPG
 import UniformTypeIdentifiers
 
+/// Items, talents and spells are no category of their own: they are rules, and only actors
+/// (creatures and characters) become entries of the Character module.
 enum FoundryImportCategory: String, CaseIterable, Identifiable, Sendable {
     case actors
-    case items
     case rules
     case scenes
     case journals
@@ -37,7 +38,6 @@ enum FoundryImportCategory: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .actors: String(localized: "Actors and characters", bundle: .module)
-        case .items: String(localized: "Items and values", bundle: .module)
         case .rules: String(localized: "Rules and system content", bundle: .module)
         case .scenes: String(localized: "Scenes, levels, tokens, and walls", bundle: .module)
         case .journals: String(localized: "Journals", bundle: .module)
@@ -338,7 +338,7 @@ final class FoundryMappingState {
             rulePackage: selectedCategories.contains(.rules) ? privacyFilteredPackage.rulePackage : nil
         ))
         try Task.checkCancellation()
-        if selectedCategories.contains(.actors) || selectedCategories.contains(.items) {
+        if selectedCategories.contains(.actors) {
             valuePlans = await FoundryValuePrepass.plans(
                 of: FoundryValuePrepass.sources(documents: allDocuments),
                 scope: sourceScopeId

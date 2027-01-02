@@ -187,6 +187,8 @@ extension ExternalImportReviewSession {
         to model: any ModelType,
         item: ExternalImportBatchItem,
         existingModel: (any ModelType)?,
+        itemController: any ItemControllable,
+        batchFolders: [NetworkModules: [UUID: any ItemDataAccessible]],
         fileController: FileUrlDataController,
         createdFiles: inout [CreatedFile]
     ) async throws -> AttachmentResult {
@@ -233,19 +235,21 @@ extension ExternalImportReviewSession {
             // rollback of a replaced model recoverable.
             storageId = UUID()
         }
-        let baseName = URL(filePath: attachment.suggestedFilename).lastPathComponent
-        let safeName = "\(storageId.uuidString)-\(baseName.isEmpty ? "attachment" : baseName)"
-        let transient = FileUrl(
-            importedData: loaded.data,
-            fileId: storageId,
-            filename: safeName,
-            module: item.module.token,
-            contentHash: loaded.contentHash
+        let requestedUrl = requestedFileUrl(
+            for: model,
+            suggestedFilename: attachment.suggestedFilename,
+            itemController: itemController,
+            batchFolders: batchFolders[item.module] ?? [:]
         )
+        // A name another file has gets a numbered suffix: no file is written over, so a
+        // rollback can restore what was there.
+        let destination = try await fileController.writeDestination(for: requestedUrl, replacing: nil, referencedFileUrls: [])
+        var transient = FileUrl(fileId: storageId, url: destination, location: .newCloud, module: item.module.token, relativeUrl: nil)
+        transient.resetData(loaded.data, contentHash: loaded.contentHash)
         guard let stored = try await fileController.createNewFileUrl(
             fileId: storageId,
             unconvertedFileUrl: transient,
-            pathExtension: URL(filePath: safeName).pathExtension,
+            pathExtension: destination.pathExtension,
             requireDurableStorage: true
         ) else {
             throw ExternalImportError.attachmentInstallFailed(attachmentId: attachment.id)
@@ -268,6 +272,48 @@ extension ExternalImportReviewSession {
             installed: true,
             supersededFile: existingFileUrl
         )
+    }
+
+    /// Where the file of an imported item goes, below the module folder: in the folders the item
+    /// is in and named after it, like a file the app writes itself (`EditControllable.folderPath`).
+    /// The folders of an import may not be saved yet, so those of the batch count as well.
+    func requestedFileUrl(
+        for model: any ModelType,
+        suggestedFilename: String,
+        itemController: any ItemControllable,
+        batchFolders: [UUID: any ItemDataAccessible]
+    ) -> URL {
+        let item = model as? any ItemDataAccessible
+        var folderNames: [String] = []
+        var visited: Set<UUID> = []
+        var parentId = item?.parentId
+        while let id = parentId, visited.count < FolderTreeDepthLimit.max, visited.insert(id).inserted {
+            let folder: (any ItemDataAccessible)? = itemController.itemSync(for: id, noGame: true) ?? batchFolders[id]
+            guard let folder else { break }
+            folderNames.append(folder.name)
+            parentId = folder.parentId
+        }
+
+        let suggested = URL(filePath: suggestedFilename)
+        let pathExtension = suggested.pathExtension
+        var name = (item?.name ?? "")
+            .replacing("/", with: "-")
+            .replacing(":", with: "-")
+        if !pathExtension.isEmpty, name.lowercased().hasSuffix(".\(pathExtension.lowercased())") {
+            name.removeLast(pathExtension.count + 1)
+        }
+        if name.isEmpty {
+            name = suggested.deletingPathExtension().lastPathComponent
+        }
+        if name.isEmpty {
+            name = "attachment"
+        }
+        let filename = pathExtension.isEmpty ? name : "\(name).\(pathExtension)"
+
+        // Appended per component, which percent-encodes what a URL string can't hold.
+        return (URL(string: "/") ?? URL(filePath: "/"))
+            .appending(path: folderNames.reversed().joined(separator: "/"))
+            .appending(component: filename)
     }
 
     func loadAndValidate(_ attachment: ExternalImportAttachment) async throws -> LoadedAttachment {
@@ -408,6 +454,8 @@ extension ExternalImportReviewSession {
             guard await fileController.removeFileLoggingFailure(at: location) else {
                 throw CocoaError(.fileWriteUnknown)
             }
+            // The folders made for it.
+            await fileController.removeEmptyFolders(above: location)
         }
         fileController.removeBookmarks(fileId: fileUrl.fileId)
     }

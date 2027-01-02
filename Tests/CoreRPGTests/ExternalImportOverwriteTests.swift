@@ -48,12 +48,50 @@ extension ExternalImportTests {
 
     private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atPath: path) }
 
-    /// Whether the photo folder holds a file the import named after `fileId`.
-    private func holdsFile(_ fileId: UUID, in root: PhotoRootModel) throws -> Bool {
+    /// Whether a file in the photo folder or below it holds `content`.
+    private func holdsFile(_ content: String, in root: PhotoRootModel) throws -> Bool {
         let files = try #require(root.itemController.fileUrlDataController)
         let folder = files.cloudDocumentController.moduleUrl
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.contains { $0.hasPrefix(fileId.uuidString) }
+        let paths = (try? FileManager.default.subpathsOfDirectory(atPath: folder.path)) ?? []
+        return paths.contains { (try? Data(contentsOf: folder.appending(path: $0))) == Data(content.utf8) }
+    }
+
+    @Test("An imported file is named after its item and lies in the item's folders, which may be imported later")
+    func fileLiesInItemFolders() async throws {
+        let root = PhotoRootModel.testRoot()
+        // Items are committed in the order of their ids: the folders come after the pictures.
+        func id(_ prefix: String) throws -> UUID {
+            try #require(UUID(uuidString: prefix + UUID().uuidString.dropFirst(8)))
+        }
+        let firstId = try id("00000000")
+        let secondId = try id("11111111")
+        let packId = try id("EEEEEEEE")
+        let packageId = try id("FFFFFFFF")
+        let packageName = "Package \(packageId)"
+        let folders = [
+            PhotoModel(id: packageId, name: packageName, category: .folder),
+            PhotoModel(id: packId, name: "Monsters", category: .folder, parentId: packageId)
+        ].map {
+            ExternalImportBatchItem(id: $0.id, module: .photo, name: $0.name, model: $0, provenance: Self.provenance)
+        }
+        let pictures = [(firstId, "first"), (secondId, "second")].map { itemId, content in
+            ExternalImportBatchItem(
+                id: itemId, module: .photo, name: "Goblin",
+                model: PhotoModel(id: itemId, name: "Goblin", category: .entry, parentId: packId),
+                provenance: Self.provenance, attachment: attachment("\(content) \(itemId)")
+            )
+        }
+
+        try await commit(folders + pictures, into: root)
+
+        let firstPath = try storedPath(of: firstId, in: root)
+        let secondPath = try storedPath(of: secondId, in: root)
+        defer {
+            try? FileManager.default.removeItem(atPath: firstPath)
+            try? FileManager.default.removeItem(atPath: secondPath)
+        }
+        #expect(firstPath.hasSuffix("/\(packageName)/Monsters/Goblin.png"))
+        #expect(secondPath.hasSuffix("/\(packageName)/Monsters/Goblin-1.png"))
     }
 
     @Test("A failed save brings back the replaced item and its file, and removes the new one")
@@ -77,7 +115,7 @@ extension ExternalImportTests {
         #expect(try photo(id, in: root).name == "Old")
         #expect(try photo(id, in: root).fileUrl == oldFileUrl)
         #expect(exists(oldPath))
-        #expect(try !holdsFile(newFileId, in: root))
+        #expect(try !holdsFile("new \(id)", in: root))
     }
 
     @Test("A replaced file goes away, unless another item uses it")
@@ -130,7 +168,7 @@ extension ExternalImportTests {
 
         #expect(try photo(id, in: root).name == "Old")
         #expect(try photo(id, in: root).fileUrl == nil)
-        #expect(try !holdsFile(fileId, in: root))
+        #expect(try !holdsFile("data \(id)", in: root))
     }
 
     @Test("An item changed while its attachment loads stops the commit and keeps the change")
@@ -157,7 +195,7 @@ extension ExternalImportTests {
 
         #expect(try photo(id, in: root).name == "Old")
         #expect(try photo(id, in: root).description == "Written meanwhile")
-        #expect(try !holdsFile(fileId, in: root))
+        #expect(try !holdsFile("late \(id)", in: root))
     }
 
     @Test("Cancelling after the first item takes it back")

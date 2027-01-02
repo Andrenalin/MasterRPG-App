@@ -23,9 +23,11 @@ extension FoundryMappingState {
         switch document.documentType {
         case .actor where selectedCategories.contains(.actors):
             mapActor(document)
-        case .item where selectedCategories.contains(.items)
-            || (selectedCategories.contains(.rules) && package.rulePackage == nil):
-            mapItem(document)
+        case .item where selectedCategories.contains(.rules):
+            // A system package's Items are projected from its rule package.
+            if package.rulePackage == nil {
+                mapItem(document)
+            }
         case .scene where selectedCategories.contains(.scenes):
             try await mapScene(document)
         case .journalEntry where selectedCategories.contains(.journals):
@@ -111,50 +113,28 @@ extension FoundryMappingState {
         add(model, module: .value, sourceId: document.id)
     }
 
+    /// A standalone Item of a world or module, kept as an editable generic rule. It is never an
+    /// entry of the Character module.
     func mapItem(_ document: FoundryDocument) {
-        if selectedCategories.contains(.items) {
-            let id = stableId("\(document.id)#item")
-            let model = ValueModel(
-                id: id,
-                name: document.name,
-                description: safeText(document.descriptionHTML),
-                tags: foundryTags(document),
-                category: .item,
-                photoId: mediaId(path: document.imagePath, module: .photo),
-                entries: hierarchicalEntries(
-                    document.rawData["system"],
-                    sourceId: document.id,
-                    ownerId: id,
-                    decisionOwnerId: id
-                ),
-                parentId: folderId(for: document, module: .value) ?? packFolderIdsByDocumentId[document.id]
-            )
-            add(model, module: .value, sourceId: document.id)
-        }
-
-        // System packages expose a richer normalized rule package and are projected above. World
-        // and module Items do not, so preserve each standalone Item as an editable generic rule.
-        if selectedCategories.contains(.rules), package.rulePackage == nil {
-            let id = stableId("\(document.id)#rule")
-            let filteredDocument = privacyFilteredDocumentsById[document.id] ?? document
-            let model = RuleModel.foundryDocument(
-                id: id,
-                name: filteredDocument.name,
-                descriptionHTML: filteredDocument.descriptionHTML,
-                tags: foundryTags(filteredDocument),
-                documentType: filteredDocument.documentType.rawValue,
-                subtype: filteredDocument.subtype ?? "",
-                rawData: filteredDocument.rawData,
-                parentId: folderId(for: document, module: .rule),
-                packageIdentifier: packageIdentifier,
-                identityNamespace: "external-source:\(sourceScopeId.uuidString.lowercased())#rule#\(document.id)"
-            )
-            prepareGenericRuleProjection(
-                model,
-                descriptionHTML: filteredDocument.descriptionHTML
-            )
-            add(model, module: .rule, sourceId: document.id)
-        }
+        let id = stableId("\(document.id)#rule")
+        let filteredDocument = privacyFilteredDocumentsById[document.id] ?? document
+        let model = RuleModel.foundryDocument(
+            id: id,
+            name: filteredDocument.name,
+            descriptionHTML: filteredDocument.descriptionHTML,
+            tags: foundryTags(filteredDocument),
+            documentType: filteredDocument.documentType.rawValue,
+            subtype: filteredDocument.subtype ?? "",
+            rawData: filteredDocument.rawData,
+            parentId: folderId(for: document, module: .rule),
+            packageIdentifier: packageIdentifier,
+            identityNamespace: "external-source:\(sourceScopeId.uuidString.lowercased())#rule#\(document.id)"
+        )
+        prepareGenericRuleProjection(
+            model,
+            descriptionHTML: filteredDocument.descriptionHTML
+        )
+        add(model, module: .rule, sourceId: document.id)
     }
 
     func mapRollTable(_ document: FoundryDocument) {

@@ -53,7 +53,8 @@ struct FoundryVTTDomainMapperMediaTests {
 
         // Then
         #expect(photoItem.model is PhotoModel)
-        #expect(photoItem.name == "portrait.jpg")
+        // The item is named as its file is, without the extension.
+        #expect(photoItem.name == "portrait")
         #expect(photoAttachment.suggestedFilename == "portrait.jpg")
         #expect(photoAttachment.contentTypeIdentifier == UTType.jpeg.identifier)
         #expect(photoAttachment.expectedByteCount == nil)
@@ -62,7 +63,7 @@ struct FoundryVTTDomainMapperMediaTests {
         #expect(jpegData.suffix(2).elementsEqual([0xff, 0xd9]))
 
         #expect(audioItem.model is AudioModel)
-        #expect(audioItem.name == "intro.m4a")
+        #expect(audioItem.name == "intro")
         #expect(audioAttachment.suggestedFilename == "intro.m4a")
         #expect(audioAttachment.contentTypeIdentifier == UTType.mpeg4Audio.identifier)
         #expect(audioAttachment.expectedByteCount == nil)
@@ -70,7 +71,7 @@ struct FoundryVTTDomainMapperMediaTests {
         #expect(String(data: mpeg4AudioData.dropFirst(4).prefix(4), encoding: .ascii) == "ftyp")
 
         #expect(mapped.batch.items.filter { $0.module == .photo && $0.attachment != nil }.count == 1)
-        #expect(!mapped.batch.items.contains { $0.name == "token.svg" })
+        #expect(!mapped.batch.items.contains { $0.name == "token" })
         #expect(mapped.unsupportedResources == [vectorResource])
     }
 
@@ -98,7 +99,7 @@ struct FoundryVTTDomainMapperMediaTests {
         let photos = mapped.batch.items.filter { $0.module == .photo && $0.attachment != nil }
 
         // Then
-        #expect(photos.map(\.name).sorted() == ["Token #1.jpg", "Token #2.jpg", "Who?.jpg"])
+        #expect(photos.map(\.name).sorted() == ["Token #1", "Token #2", "Who?"])
         #expect(photos.count == 3)
     }
 
@@ -229,7 +230,7 @@ struct FoundryVTTDomainMapperMediaTests {
         let attachmentNames = Set(mapped.batch.items.compactMap {
             $0.attachment == nil ? nil : $0.name
         })
-        #expect(attachmentNames == ["ambient.m4a", "playlist.m4a"])
+        #expect(attachmentNames == ["ambient", "playlist"])
         #expect(mapped.unsupportedResources.isEmpty)
         #expect(mapped.rawOnlyDocumentCount == 0)
 

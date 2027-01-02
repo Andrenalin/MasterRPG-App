@@ -131,6 +131,13 @@ public final class ExternalImportReviewSession {
         var repairSnapshots: [RepairSnapshot] = []
         var createdFiles: [CreatedFile] = []
         var supersededFiles: [CreatedFile] = []
+        // Where a file goes depends on its item's folders, which may be imported later.
+        var batchFolders: [NetworkModules: [UUID: any ItemDataAccessible]] = [:]
+        for item in orderedItems {
+            if let folder = item.model as? any ItemDataAccessible, folder.category == .folder {
+                batchFolders[item.module, default: [:]][item.id] = folder
+            }
+        }
 
         do {
             for item in orderedItems {
@@ -191,6 +198,8 @@ public final class ExternalImportReviewSession {
                         to: candidate,
                         item: item,
                         existingModel: existing,
+                        itemController: itemController,
+                        batchFolders: batchFolders,
                         fileController: fileController,
                         createdFiles: &createdFiles
                     )

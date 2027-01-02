@@ -120,14 +120,7 @@ extension FoundryMappingState {
 
     func modules(for type: FoundryDocumentType) -> [NetworkModules] {
         if type == .item {
-            var result: [NetworkModules] = []
-            if selectedCategories.contains(.items) {
-                result.append(.value)
-            }
-            if selectedCategories.contains(.rules), package.rulePackage == nil {
-                result.append(.rule)
-            }
-            return result
+            return selectedCategories.contains(.rules) && package.rulePackage == nil ? [.rule] : []
         }
         let mapping: (FoundryImportCategory, [NetworkModules])? = switch type {
         case .actor: (.actors, [.value])
@@ -155,11 +148,9 @@ extension FoundryMappingState {
                 selectedCategories.contains(.actors)
                     ? Destination(module: .value, itemId: stableId("\(document.id)#character-item"))
                     : nil
-            } else if selectedCategories.contains(.rules), package.rulePackage == nil {
-                Destination(module: .rule, itemId: stableId("\(document.id)#rule"))
             } else {
-                selectedCategories.contains(.items)
-                    ? Destination(module: .value, itemId: stableId("\(document.id)#item"))
+                selectedCategories.contains(.rules) && package.rulePackage == nil
+                    ? Destination(module: .rule, itemId: stableId("\(document.id)#rule"))
                     : nil
             }
         case .scene where selectedCategories.contains(.scenes):
@@ -311,7 +302,7 @@ extension FoundryMappingState {
             if let blocks = try? Regex(#"(?is)<(script|style)\b[^>]*>.*?(</\1\s*>|$)"#) {
                 text.replace(blocks, with: "")
             }
-            if let markup = try? Regex(#"(?i)</?(a|b|i|u|s|em|strong|span|p|div|br|hr|img|ul|ol|li|h[1-6]|table|tr|td|th|section|blockquote|code|pre|sup|sub|iframe|object|embed|svg|link|meta)\b[^>]*>"#) {
+            if let markup = try? Regex(htmlTagPattern) {
                 text.replace(markup, with: "")
             }
         }
@@ -320,6 +311,24 @@ extension FoundryMappingState {
 
     func safeText(_ optionalHTML: String?) -> String {
         rewriteFoundryLinks(Self.neutralizingLinks(sanitizedFoundryText(optionalHTML)))
+    }
+
+    /// A value of a system's data. Some are HTML fields (`description.value` with `<p>`) and are
+    /// read as such; any other text is only decoded, so "<Greater>" stays.
+    func scalarFoundryText(_ text: String) -> String {
+        if Self.containsHTMLMarkup(text) { return safeText(text) }
+        let decoded = FoundryTextDecoder.decodedText(text)
+        // Escaped HTML: `&lt;p&gt;`.
+        return Self.containsHTMLMarkup(decoded) ? safeText(decoded) : decodedFoundryText(text)
+    }
+
+    /// Whether `text` holds a tag HTML has, and not just something in angle brackets.
+    nonisolated static func containsHTMLMarkup(_ text: String) -> Bool {
+        text.contains("<") && (try? Regex(htmlTagPattern)).map(text.contains) == true
+    }
+
+    private nonisolated static var htmlTagPattern: String {
+        #"(?i)</?(a|b|i|u|s|em|strong|span|p|div|br|hr|img|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|section|blockquote|code|pre|sup|sub|iframe|object|embed|svg|link|meta)\b[^>]*>"#
     }
 
     func decodedFoundryText(_ text: String?) -> String {

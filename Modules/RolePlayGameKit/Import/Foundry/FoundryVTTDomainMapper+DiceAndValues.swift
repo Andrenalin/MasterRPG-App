@@ -189,7 +189,7 @@ extension FoundryMappingState {
         case .unsignedInteger(let value): (.number, String(value))
         case .number(let value): (.decimal, String(value))
         case .bool(let value): (.selection, value ? "I" : "")
-        case .string(let value): (.text, decodedFoundryText(value))
+        case .string(let value): (.text, scalarFoundryText(value))
         // Neutralised like every other imported value: `displayString` kept links in arrays and
         // objects live. See CODE_AUDIT_31 §6.1.
         case .array, .object: (.text, presentedFoundryValue(value))

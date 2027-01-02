@@ -22,7 +22,7 @@ struct CodeAudit30FoundryNameTests {
             package: makePackage(),
             sourceUrl: URL(filePath: "/tmp/foundry-audit30-names.json"),
             sourceScopeId: try #require(UUID(uuidString: "0B7F6B7E-3A41-4E57-9D35-2C2C8A1F0A30")),
-            selectedCategories: [.adventures, .actors, .items, .rules],
+            selectedCategories: [.adventures, .actors, .rules],
             resourceLoader: { _ in Data() }
         )
 

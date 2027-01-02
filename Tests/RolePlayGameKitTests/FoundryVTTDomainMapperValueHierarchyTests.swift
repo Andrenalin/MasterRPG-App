@@ -75,6 +75,21 @@ struct FoundryVTTDomainMapperValueHierarchyTests {
     }
 
     /// Compendium packs hold no Foundry folders: the pack itself is the folder.
+    @Test("HTML fields of an actor's values lose their tags, other angle brackets stay")
+    func stripsHTMLFromValues() async throws {
+        let mapped = try await map(makePackage(system: .object([
+            "biography": .string("<p>Old &amp; <strong>grumpy</strong></p><p>Sleeps.</p>"),
+            "escaped": .string("&lt;p&gt;Hidden&lt;/p&gt;"),
+            "potion": .string("Potion <Greater>"),
+        ])), sourceScopeId: UUID())
+        let actor = try #require(mapped.batch.items.compactMap { $0.model as? ValueModel }.first { $0.name == "Sentinel" })
+        let values = Dictionary(uniqueKeysWithValues: actor.entries.map { ($0.name, $0.value) })
+
+        #expect(values["biography"] == "Old & grumpy\n\nSleeps.")
+        #expect(values["escaped"] == "Hidden")
+        #expect(values["potion"] == "Potion <Greater>")
+    }
+
     @Test("A system's actors are filed in a folder for the system and one for the pack")
     func filesPackActorsInPackFolders() async throws {
         let mapped = try await map(makePackage(kind: .system), sourceScopeId: UUID())
@@ -158,7 +173,17 @@ private extension FoundryVTTDomainMapperValueHierarchyTests {
         )
     }
 
-    func makePackage(kind: FoundryVTTPackageKind = .world) -> FoundryVTTImportPackage {
+    func makePackage(
+        kind: FoundryVTTPackageKind = .world,
+        system: FoundryJSONValue = .object([
+            "attributes": .object([
+                "body": .object([
+                    "base": .integer(5),
+                ]),
+            ]),
+            "literal.key": .string("kept as one field"),
+        ])
+    ) -> FoundryVTTImportPackage {
         let actor = FoundryDocument(
             id: "actors/Actor/sentinel",
             documentId: "sentinel",
@@ -177,14 +202,7 @@ private extension FoundryVTTDomainMapperValueHierarchyTests {
                 "_id": .string("sentinel"),
                 "name": .string("Sentinel"),
                 "type": .string("character"),
-                "system": .object([
-                    "attributes": .object([
-                        "body": .object([
-                            "base": .integer(5),
-                        ]),
-                    ]),
-                    "literal.key": .string("kept as one field"),
-                ]),
+                "system": system,
             ])
         )
         return FoundryVTTImportPackage(

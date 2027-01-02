@@ -66,7 +66,7 @@ private extension FoundryVTTDomainMapperAdventureTests {
             package: package,
             sourceUrl: URL(filePath: "/tmp/foundry-adventure-test.json"),
             sourceScopeId: try #require(UUID(uuidString: "5C0B1A57-3F3E-4D0B-9B52-0E3B8F6F2A11")),
-            selectedCategories: [.adventures, .actors, .items, .rules],
+            selectedCategories: [.adventures, .actors, .rules],
             resourceLoader: { _ in Data() }
         )
     }

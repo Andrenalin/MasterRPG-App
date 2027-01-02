@@ -266,14 +266,14 @@ struct FoundryVTTDomainMapperRuleTests {
             package: package,
             sourceUrl: URL(filePath: "/tmp/foundry-world-test.json"),
             sourceScopeId: sourceScopeId,
-            selectedCategories: [.items, .rules],
+            selectedCategories: [.actors, .rules],
             resourceLoader: { _ in Data() }
         )
         let rule = try #require(mapped.batch.items.compactMap { $0.model as? RuleModel }
             .first { $0.category != .folder })
 
         // Then
-        #expect(mapped.batch.items.contains { $0.module == .value && $0.name == "Iron Sword" })
+        #expect(!mapped.batch.items.contains { $0.module == .value }, "an Item is no entry of the Character module")
         #expect(rule.name == "Iron Sword")
         #expect(rule.sourcePayload == .foundryDocument(item.rawData))
         #expect(rule.entries.contains { $0.name == "damage" && $0.content == "1d6" })
@@ -289,7 +289,7 @@ struct FoundryVTTDomainMapperRuleTests {
         #expect(!ruleText.content.contains("entryLeak"))
     }
 
-    @Test("The supplied DungeonSlayers creatures and items are filed in their pack's folder")
+    @Test("Of the supplied DungeonSlayers package only the creatures are Characters, filed in their pack's folder")
     func filesSuppliedDungeonSlayersPacksInFolders() async throws {
         let packageURL = try #require(
             ResourcesDebug.bundle.url(forResource: ResourcesDebug.vttExample, withExtension: "zip")
@@ -301,7 +301,7 @@ struct FoundryVTTDomainMapperRuleTests {
             package: package,
             sourceUrl: packageURL,
             sourceScopeId: UUID(),
-            selectedCategories: [.actors, .items],
+            selectedCategories: [.actors, .rules],
             resourceLoader: { _ in Data() }
         )
 
@@ -310,10 +310,23 @@ struct FoundryVTTDomainMapperRuleTests {
         let folders = models.filter { $0.category == .folder }
         let root = try #require(folders.first { $0.parentId == nil })
         let packs = folders.filter { $0.parentId == root.id }
-        #expect(Set(packs.map(\.name)) == Set(package.collections.filter { !$0.documents.isEmpty }.map(\.label)))
+        let actorPacks = package.collections.filter { $0.documents.contains { $0.documentType == .actor } }
+        #expect(Set(packs.map(\.name)) == Set(actorPacks.map(\.label)))
         #expect(folders.count == packs.count + 1)
         let packIds = Set(packs.map(\.id))
-        #expect(models.filter { $0.category != .folder }.allSatisfy { $0.parentId.map(packIds.contains) == true })
+        let creatures = models.filter { $0.category != .folder }
+        #expect(creatures.count == package.collections.flatMap(\.documents).filter { $0.documentType == .actor }.count)
+        #expect(creatures.allSatisfy { $0.parentId.map(packIds.contains) == true })
+
+        // No system value keeps the markup of an HTML field.
+        let texts = mapped.batch.items.compactMap { $0.model as? ValueModel }
+            .flatMap { [$0.description] + $0.entries.map(\.value) }
+            + mapped.batch.items.compactMap { $0.model as? RuleModel }
+            .flatMap { [$0.description] + $0.entries.map(\.content) }
+        let tagged = texts.filter { text in
+            ["<p>", "</p>", "<br", "<strong>", "<em>", "<ul>", "<li>", "<h2>", "<div", "<span"].contains { text.contains($0) }
+        }
+        #expect(tagged.isEmpty, "\(tagged.prefix(5))")
     }
 
     @Test("The supplied DungeonSlayers system package imports into RuleRPG")

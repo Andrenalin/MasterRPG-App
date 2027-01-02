@@ -264,7 +264,7 @@ struct FoundryImportModelTests {
         let selection = FoundryImportCategory.defaultSelection
 
         #expect(selection == FoundryImportCategory.privacySafeDefaults.subtracting([.actors]))
-        #expect(selection.contains(.items))
+        #expect(selection.contains(.rules))
     }
 
     // MARK: - Source choice

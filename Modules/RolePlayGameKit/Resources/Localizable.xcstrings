@@ -1730,22 +1730,6 @@
         }
       }
     },
-    "Items and values" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gegenstände und Werte"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "ไอเท็มและค่า"
-          }
-        }
-      }
-    },
     "Join codes have been reset." : {
       "localizations" : {
         "de" : {
